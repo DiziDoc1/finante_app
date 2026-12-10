@@ -1,0 +1,81 @@
+# Signs the Windows build, packages it with Inno Setup, verifies every
+# signature and smoke-tests the installer (silent install, desktop shortcut,
+# app starts and its sync server answers). Run from the repository root on CI.
+param([Parameter(Mandatory)] [string] $Version)
+$ErrorActionPreference = 'Stop'
+
+$envFile = Get-Content signing/signing.env | Where-Object { $_ -match '=' }
+$cfg = @{}; foreach ($l in $envFile) { $k, $v = $l -split '=', 2; $cfg[$k] = $v.Trim() }
+$pfx = (Resolve-Path signing/windows-codesign.pfx).Path
+$pfxPass = $cfg['WINDOWS_PFX_PASSWORD']
+
+$signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+  Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+if (-not $signtool) { throw 'signtool.exe not found' }
+
+function Sign-File([string] $path) {
+  $servers = 'http://timestamp.digicert.com', 'http://timestamp.sectigo.com', 'http://time.certum.pl'
+  foreach ($ts in $servers) {
+    & $signtool sign /fd sha256 /f $pfx /p $pfxPass /tr $ts /td sha256 /d 'Finante' $path
+    if ($LASTEXITCODE -eq 0) { return }
+    Start-Sleep -Seconds 3
+  }
+  throw "Signing failed: $path"
+}
+
+# 1. Sign the app binaries.
+$release = 'build\windows\x64\runner\Release'
+Get-ChildItem $release -Recurse -Include *.exe, *.dll | ForEach-Object { Sign-File $_.FullName }
+
+# 2. Build the installer.
+$iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+if (-not (Test-Path $iscc)) {
+  choco install innosetup -y --no-progress | Out-Null
+}
+& $iscc "/DAppVersion=$Version" windows\installer\finante.iss
+if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
+$setup = (Resolve-Path build\installer\Finante-Setup.exe).Path
+Sign-File $setup
+
+# 3. Verify signatures. A self-signed certificate is trusted only on this
+#    runner (never on users' machines) so that chain validation can be checked.
+if (-not $cfg['WINDOWS_TRUSTED_CERT']) {
+  $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($pfx, $pfxPass)
+  foreach ($store in 'Root', 'TrustedPublisher') {
+    $s = New-Object System.Security.Cryptography.X509Certificates.X509Store($store, 'LocalMachine')
+    $s.Open('ReadWrite'); $s.Add($cert); $s.Close()
+  }
+}
+foreach ($f in @($setup, (Join-Path $release 'finante_app.exe'))) {
+  & $signtool verify /pa /all $f
+  if ($LASTEXITCODE -ne 0) { throw "Signature verification failed: $f" }
+  $sig = Get-AuthenticodeSignature $f
+  if ($sig.Status -ne 'Valid') { throw "Authenticode status $($sig.Status): $f" }
+  if (-not $sig.TimeStamperCertificate) { throw "Missing timestamp: $f" }
+  Write-Host "OK signature: $f  ($($sig.SignerCertificate.Subject))"
+}
+
+# 4. Smoke test: silent install, shortcut, app launches and serves /health.
+$p = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru -Wait
+if ($p.ExitCode -ne 0) { throw "Installer exit code $($p.ExitCode)" }
+$exe = Join-Path $env:LOCALAPPDATA 'Programs\Finante\finante_app.exe'
+if (-not (Test-Path $exe)) { throw "App not installed at $exe" }
+$lnk = Get-ChildItem ([Environment]::GetFolderPath('Desktop')) -Filter 'Finan*.lnk' | Select-Object -First 1
+if (-not $lnk) { throw 'Desktop shortcut missing' }
+$target = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk.FullName).TargetPath
+if ($target -ne $exe) { throw "Shortcut points to '$target'" }
+Write-Host "OK installed: $exe ; shortcut: $($lnk.Name)"
+
+$app = Start-Process $exe -PassThru
+$healthy = $false
+for ($i = 0; $i -lt 30 -and -not $healthy; $i++) {
+  Start-Sleep -Seconds 2
+  if ($app.HasExited) { throw "App exited early with code $($app.ExitCode)" }
+  try {
+    $r = Invoke-RestMethod -Uri 'http://127.0.0.1:8787/health' -TimeoutSec 3
+    if ($r.app -eq 'finante') { $healthy = $true }
+  } catch { }
+}
+Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+if (-not $healthy) { throw 'App started but its sync server never answered /health' }
+Write-Host 'OK app started and answered /health'

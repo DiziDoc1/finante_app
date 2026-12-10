@@ -4,6 +4,14 @@ Aplicație Flutter. **PC-ul (Windows) ține baza de date principală** și rulea
 de sincronizare. **Telefonul (Android)** citește notificările de plată (Google Wallet, maib)
 și le trimite pe PC prin Wi-Fi-ul de acasă.
 
+## Descărcare (fără instalare de Flutter)
+- **Telefon:** https://github.com/DiziDoc1/finante_app/releases/latest/download/Finante.apk
+- **PC (Windows):** https://github.com/DiziDoc1/finante_app/releases/latest/download/Finante-Setup.exe
+  (instalează aplicația și pune iconița „Finanțe” pe Desktop)
+
+Ambele sunt semnate digital. Le construiește automat GitHub Actions la fiecare
+modificare (`.github/workflows/release.yml`).
+
 ## Ce face
 - Importă extrase **maib PDF** (mai multe luni deodată, fără dubluri).
 - Citește notificările de plată pe Android. La importul extrasului, plățile din notificări
@@ -15,7 +23,7 @@ de sincronizare. **Telefonul (Android)** citește notificările de plată (Googl
 - Sfaturi de economisire (reguli locale) și, opțional, un plan făcut de Claude AI
   (se trimit doar totaluri, nu tranzacții sau IBAN).
 
-## Pornire
+## Pornire din cod sursă (pentru dezvoltare)
 Cerințe: Flutter 3.50+, Visual Studio 2022 cu „Desktop development with C++” (pentru Windows),
 Android SDK (pentru telefon).
 

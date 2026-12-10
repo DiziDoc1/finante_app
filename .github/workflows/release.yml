@@ -1,0 +1,151 @@
+name: Build, sign and release
+
+# Every push to main produces a signed Android APK and a signed Windows
+# installer, verifies both, smoke-tests the installer on Windows and publishes
+# them as the latest GitHub release. Stable download links:
+#   https://github.com/<owner>/<repo>/releases/latest/download/Finante.apk
+#   https://github.com/<owner>/<repo>/releases/latest/download/Finante-Setup.exe
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', '.claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: '3.50.2'
+  KEYS_RELEASE: signing-keys
+
+jobs:
+  # Signing keys live as assets of a private *draft* release named
+  # "signing-keys" (only repository writers can see drafts). They are created
+  # once here and reused, so every update is signed with the same identity.
+  # Repository secrets, if set, take precedence (see CLAUDE.md).
+  keys:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ensure signing keys exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          id=$(gh api "repos/$REPO/releases?per_page=100" \
+                 --jq "[.[] | select(.draft and .name == \"$KEYS_RELEASE\")][0].id // empty")
+          if [ -n "$id" ]; then
+            n=$(gh api "repos/$REPO/releases/$id/assets" --jq 'length')
+            if [ "$n" -ge 3 ]; then echo "Signing keys already present."; exit 0; fi
+            echo "::error::Draft release '$KEYS_RELEASE' exists but is incomplete; fix it manually."; exit 1
+          fi
+          echo "Generating new signing keys..."
+          mkdir -p k && cd k
+          SP=$(openssl rand -hex 24); WP=$(openssl rand -hex 24)
+          keytool -genkeypair -keystore android-release.jks -alias finante \
+            -keyalg RSA -keysize 4096 -validity 10950 \
+            -storepass "$SP" -keypass "$SP" -dname "CN=Finante, O=Finante, C=MD"
+          openssl req -x509 -newkey rsa:3072 -sha256 -days 3650 -nodes \
+            -keyout wk.pem -out wc.pem -subj "/CN=Finante/O=Finante/C=MD" \
+            -addext "extendedKeyUsage=codeSigning" -addext "keyUsage=critical,digitalSignature"
+          openssl pkcs12 -export -out windows-codesign.pfx -inkey wk.pem -in wc.pem \
+            -passout "pass:$WP" -certpbe PBE-SHA1-3DES -keypbe PBE-SHA1-3DES -macalg sha1
+          printf 'ANDROID_STORE_PASSWORD=%s\nANDROID_KEY_ALIAS=finante\nWINDOWS_PFX_PASSWORD=%s\n' "$SP" "$WP" > signing.env
+          gh release create "$KEYS_RELEASE" --repo "$REPO" --draft \
+            --title "$KEYS_RELEASE" \
+            --notes "Private signing keys. Do NOT publish or delete this draft. Download a backup copy." \
+            android-release.jks windows-codesign.pfx signing.env
+
+  android:
+    needs: keys
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - name: Fetch signing keys
+        env: { GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}' }
+        run: bash .github/scripts/fetch_keys.sh signing
+      - name: Write key.properties
+        run: |
+          set -euo pipefail
+          source signing/signing.env
+          cat > android/key.properties <<EOF
+          storeFile=$GITHUB_WORKSPACE/signing/android-release.jks
+          storePassword=$ANDROID_STORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_STORE_PASSWORD
+          EOF
+      - name: Build APK
+        run: flutter build apk --release --build-number=${{ github.run_number }}
+      - name: Verify APK signature
+        run: |
+          set -euo pipefail
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee verify.txt
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" verify.txt
+          grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" verify.txt
+          if grep -q "CN=Android Debug" verify.txt; then echo "::error::APK is debug-signed"; exit 1; fi
+          mkdir -p out && cp "$APK" out/Finante.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: out/Finante.apk, retention-days: 3 }
+
+  windows:
+    needs: keys
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter build windows --release --build-number=${{ github.run_number }}
+      - name: Fetch signing keys
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          WINDOWS_PFX_B64: ${{ secrets.WINDOWS_PFX_B64 }}
+          WINDOWS_PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
+        run: bash .github/scripts/fetch_keys.sh signing
+      - name: Sign, package, verify and smoke-test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ver = ((Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+)').Matches[0].Groups[1].Value) + '.' + $env:GITHUB_RUN_NUMBER
+          ./.github/scripts/sign_package_windows.ps1 -Version $ver
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: build/installer/Finante-Setup.exe, retention-days: 3 }
+
+  release:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - name: Publish release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          set -euo pipefail
+          ver=$(sed -n 's/^version:[[:space:]]*\([0-9.]*\).*/\1/p' pubspec.yaml)
+          tag="v$ver.${{ github.run_number }}"
+          cat > notes.md <<EOF
+          **Telefon (Android):** descarcă Finante.apk și deschide-l.
+          **PC (Windows):** descarcă Finante-Setup.exe și rulează-l; iconița „Finanțe” apare pe Desktop.
+
+          Commit: ${{ github.sha }}
+          EOF
+          gh release create "$tag" dist/Finante.apk dist/Finante-Setup.exe \
+            --repo "${{ github.repository }}" --title "Finanțe $ver (build ${{ github.run_number }})" \
+            --notes-file notes.md --latest --target "${{ github.sha }}"
