@@ -9,6 +9,7 @@ import '../categories/categories_screen.dart';
 import '../categories/rules_screen.dart';
 import '../import/import_actions.dart';
 import '../import/notification_bridge.dart';
+import '../update/update_ui.dart';
 import 'notifications_section.dart';
 import 'sync_section.dart';
 
@@ -54,13 +55,16 @@ class SettingsScreen extends ConsumerWidget {
           ]),
         ),
         const _AiKeySection(),
+        const UpdateSection(),
         if (isDesktop)
           SectionCard(
             title: tr.settingsAbout,
-            child: FutureBuilder(
-              future: getApplicationSupportDirectory(),
+            child: FutureBuilder<String>(
+              // Viitorul se creează și când ListView nu construiește încă
+              // cardul (e mai jos pe ecran): eroarea se tratează aici.
+              future: getApplicationSupportDirectory().then((d) => d.path, onError: (_) => '…'),
               builder: (_, s) => SelectableText(
-                tr.settingsDbPath('${s.data?.path ?? '…'}\\finante.sqlite'),
+                tr.settingsDbPath('${s.data ?? '…'}\\finante.sqlite'),
               ),
             ),
           ),

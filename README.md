@@ -62,11 +62,20 @@ sau `flutter build apk --release` și instalezi `build/app/outputs/flutter-apk/a
 Baza de date: `%APPDATA%\md.finante\finante_app\finante.sqlite` (calea exactă apare în Setări).
 
 ## Securitate
-- **Sincronizarea telefon ↔ PC e criptată (HTTPS).** La prima pornire PC-ul își face un
-  certificat propriu. Codul QR conține amprenta lui, iar telefonul vorbește doar cu PC-ul
-  care are acel certificat. La asocierea manuală (adresă + cod), PC-ul dovedește că știe
-  codul înainte ca telefonul să trimită ceva. Un dispozitiv străin din aceeași rețea nu
-  poate citi sau modifica datele și nu poate afla codul.
+- **Sincronizarea telefon ↔ PC e criptată (HTTPS), iar dispozitivele se verifică reciproc la
+  fiecare sincronizare.** La prima pornire PC-ul își face un certificat propriu, iar codul
+  QR conține amprenta lui: telefonul vorbește doar cu PC-ul care are acel certificat. La
+  asocierea manuală (adresă + cod), PC-ul dovedește că știe codul înainte ca telefonul să
+  trimită ceva. La rândul lui, telefonul își face la asociere o cheie proprie, pe care PC-ul
+  o reține. Înainte de fiecare sincronizare PC-ul îi dă o provocare nouă, iar telefonul o
+  semnează cu cheia lui; doar atunci primește acces la date, pentru 10 minute. Cine a aflat
+  doar codul de asociere nu ajunge la date.
+- **Un telefon nou se poate asocia doar cât timp codul QR e afișat pe PC** (cel mult 10
+  minute). În Setări pe PC apare lista „Telefoane asociate”, de unde poți elimina un
+  telefon. **Cod nou** deconectează toate telefoanele.
+- **Ceasul dispozitivelor nu mai contează pentru date.** Telefonul notează modificările în
+  ora PC-ului (diferența o măsoară la fiecare sincronizare), iar o modificare făcută peste
+  o versiune o înlocuiește întotdeauna, oricât de greșit ar fi ceasul.
 - Serverul de pe PC răspunde doar adreselor din rețeaua locală. Instalatorul adaugă o
   regulă în Windows Firewall: portul 8787 e deschis doar în rețelele private, pentru
   rețeaua locală, și închis în rețelele publice. Windows cere o singură dată acordul de
@@ -76,6 +85,29 @@ Baza de date: `%APPDATA%\md.finante\finante_app\finante.sqlite` (calea exactă a
   codul QR.
 - **Modul diagnostic** (notificări de la orice aplicație) se oprește singur după 30 de
   minute. Notificările nerecunoscute se șterg din jurnal după 7 zile, restul după 90.
+
+## Actualizări
+Când pe GitHub apare o versiune nouă, sus în aplicație apare bara **Versiune nouă … →
+Actualizează** (verificare la pornire și apoi la 6 ore; și din Setări → Actualizări →
+Verifică acum).
+- **Telefon:** descarcă `Finante.apk` și deschide instalarea Android. Prima dată Android
+  cere permisiunea „Instalarea aplicațiilor necunoscute” pentru Finanțe.
+- **PC:** descarcă `Finante-Setup.exe`, închide aplicația, instalează și o pornește din nou.
+- Se instalează doar un fișier semnat de același autor ca aplicația instalată (Android:
+  aceeași cheie; Windows: același certificat). Versiunea din Microsoft Store se
+  actualizează prin Store.
+- **Cât timp depozitul e privat**, GitHub nu arată versiunile fără autentificare. Pe fiecare
+  dispozitiv: Setări → Actualizări → Token GitHub. Tokenul îl faci pe GitHub: Settings →
+  Developer settings → Fine-grained tokens → acces doar la depozitul `finante_app`,
+  permisiunea **Contents: Read-only**. Se păstrează criptat pe dispozitiv. Dacă depozitul
+  devine public, tokenul nu mai e necesar.
+- Build-urile locale (`flutter run`) nu caută actualizări.
+
+## Mărimea APK-ului
+Recunoașterea textului (bonuri) și scanarea codului QR (asociere) vin din **Google Play
+Services**, nu sunt incluse în APK: telefonul le descarcă o dată, imediat după instalare (e
+nevoie de internet și de Google Play Services). APK-ul conține doar arhitecturile ARM ale
+telefoanelor (fără x86_64, folosit de emulatoare).
 
 ## Windows: Smart App Control și SmartScreen
 Instalatorul e semnat cu un certificat autosemnat. Pe un PC cu **Smart App Control**

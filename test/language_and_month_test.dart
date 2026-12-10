@@ -5,6 +5,8 @@ import 'package:finante_app/core/db/database.dart';
 import 'package:finante_app/core/providers.dart';
 import 'package:finante_app/features/import/import_service.dart';
 import 'package:finante_app/features/insights/ai_advisor.dart';
+import 'package:finante_app/features/update/update_service.dart';
+import 'package:finante_app/features/update/update_ui.dart';
 import 'package:finante_app/l10n/l10n.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +14,12 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'helpers/fake_maib_pdf.dart';
+
+/// Tokenul GitHub stă în secure storage, care nu există în teste.
+class _NoTokenUpdates extends UpdateService {
+  @override
+  Future<String?> token() async => null;
+}
 
 class _NoKeyAdvisor extends AiAdvisor {
   @override
@@ -68,6 +76,7 @@ void main() {
       final container = ProviderContainer(overrides: [
         dbProvider.overrideWithValue(db),
         aiAdvisorProvider.overrideWithValue(_NoKeyAdvisor()),
+        updateServiceProvider.overrideWithValue(_NoTokenUpdates()),
         selectedMonthProvider.overrideWith(() => _Dec()),
       ]);
       addTearDown(container.dispose);

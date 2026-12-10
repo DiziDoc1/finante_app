@@ -1027,4 +1027,66 @@ class AppLocalizationsEn extends AppLocalizations {
   String deviceAdded(Object time) {
     return 'paired: $time';
   }
+
+  @override
+  String get updateTitle => 'Updates';
+
+  @override
+  String updateCurrent(Object version) {
+    return 'Installed version: $version';
+  }
+
+  @override
+  String updateAvailable(Object version) {
+    return 'New version: $version';
+  }
+
+  @override
+  String get updateButton => 'Update';
+
+  @override
+  String updateDownloading(Object percent) {
+    return 'Downloading… $percent%';
+  }
+
+  @override
+  String get updateDevBuild => 'Development build: no automatic updates.';
+
+  @override
+  String get updateUpToDate => 'You have the latest version.';
+
+  @override
+  String get updateCheckNow => 'Check now';
+
+  @override
+  String get updateStoreManaged => 'Updates come from the Microsoft Store.';
+
+  @override
+  String get updateTokenLabel =>
+      'GitHub token (only if the repository is private)';
+
+  @override
+  String get updateTokenHelp =>
+      'A fine-grained token for the app\'s repository only, with read-only \"Contents\" access. Stored encrypted on this device.';
+
+  @override
+  String get updateErrNotFound =>
+      'Can\'t find the releases on GitHub. If the repository is private, add a GitHub token below.';
+
+  @override
+  String updateErr(Object error) {
+    return 'The update failed: $error';
+  }
+
+  @override
+  String get updateErrSignature =>
+      'The downloaded file isn\'t signed by the same author as the installed app. It was not installed.';
+
+  @override
+  String get updateAllowInstall =>
+      'Allow \"Install unknown apps\" for Finanțe on the screen that opened, then press Update again.';
+
+  @override
+  String get receiptModuleDownloading =>
+      'The text recognition module is being downloaded by Google Play Services. Check the internet connection and try again in a minute.';
 }

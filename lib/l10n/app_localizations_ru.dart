@@ -1027,4 +1027,66 @@ class AppLocalizationsRu extends AppLocalizations {
   String deviceAdded(Object time) {
     return 'привязан: $time';
   }
+
+  @override
+  String get updateTitle => 'Обновления';
+
+  @override
+  String updateCurrent(Object version) {
+    return 'Установленная версия: $version';
+  }
+
+  @override
+  String updateAvailable(Object version) {
+    return 'Новая версия: $version';
+  }
+
+  @override
+  String get updateButton => 'Обновить';
+
+  @override
+  String updateDownloading(Object percent) {
+    return 'Загрузка… $percent%';
+  }
+
+  @override
+  String get updateDevBuild => 'Версия для разработки: без автообновлений.';
+
+  @override
+  String get updateUpToDate => 'Установлена последняя версия.';
+
+  @override
+  String get updateCheckNow => 'Проверить сейчас';
+
+  @override
+  String get updateStoreManaged => 'Обновления приходят из Microsoft Store.';
+
+  @override
+  String get updateTokenLabel =>
+      'Токен GitHub (только если репозиторий приватный)';
+
+  @override
+  String get updateTokenHelp =>
+      'Токен «fine-grained» только для репозитория приложения, с доступом «Contents» только на чтение. Хранится зашифрованным на этом устройстве.';
+
+  @override
+  String get updateErrNotFound =>
+      'Не удаётся найти версии на GitHub. Если репозиторий приватный, добавьте ниже токен GitHub.';
+
+  @override
+  String updateErr(Object error) {
+    return 'Обновление не удалось: $error';
+  }
+
+  @override
+  String get updateErrSignature =>
+      'Загруженный файл подписан не тем же автором, что установленное приложение. Он не установлен.';
+
+  @override
+  String get updateAllowInstall =>
+      'Разрешите Finanțe «Установку неизвестных приложений» на открывшемся экране, затем снова нажмите «Обновить».';
+
+  @override
+  String get receiptModuleDownloading =>
+      'Модуль распознавания текста загружается через Google Play Services. Проверьте интернет и попробуйте через минуту.';
 }

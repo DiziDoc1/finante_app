@@ -55,8 +55,27 @@ Name: "firewall"; Description: "{cm:FirewallTask}"
 ; "allow access" prompt on first start and the sync port is never open on
 ; public networks: allowed on private networks from the local subnet only,
 ; blocked on public and domain networks.
-Filename: "{cmd}"; Parameters: "/c netsh advfirewall firewall delete rule name=""{#FwRule}"" & netsh advfirewall firewall add rule name=""{#FwRule}"" dir=in action=allow program=""{app}\{#AppExe}"" protocol=TCP localport={#SyncPort} profile=private remoteip=localsubnet & netsh advfirewall firewall add rule name=""{#FwRule}"" dir=in action=block program=""{app}\{#AppExe}"" profile=public,domain"; Verb: "runas"; Flags: shellexec runhidden waituntilterminated; Tasks: firewall; StatusMsg: "Firewall..."
+Filename: "{cmd}"; Parameters: "/c netsh advfirewall firewall delete rule name=""{#FwRule}"" & netsh advfirewall firewall add rule name=""{#FwRule}"" dir=in action=allow program=""{app}\{#AppExe}"" protocol=TCP localport={#SyncPort} profile=private remoteip=localsubnet & netsh advfirewall firewall add rule name=""{#FwRule}"" dir=in action=block program=""{app}\{#AppExe}"" profile=public,domain"; Verb: "runas"; Flags: shellexec runhidden waituntilterminated; Tasks: firewall; Check: FirewallRuleMissing; StatusMsg: "Firewall..."
 Filename: "{app}\{#AppExe}"; Description: "Pornește {#AppName}"; Flags: nowait postinstall skipifsilent
+; Update from inside the app (Finante-Setup.exe /SILENT /RELAUNCH=1): the app
+; closes itself, Setup replaces the files and starts it again.
+Filename: "{app}\{#AppExe}"; Flags: nowait; Check: ShouldRelaunch
 
 [UninstallRun]
 Filename: "{cmd}"; Parameters: "/c netsh advfirewall firewall delete rule name=""{#FwRule}"""; Verb: "runas"; Flags: shellexec runhidden waituntilterminated; Tasks: firewall; RunOnceId: "RemoveFirewallRule"
+
+[Code]
+// The rule is added once: updates don't ask again for administrator approval.
+function FirewallRuleMissing: Boolean;
+var
+  Code: Integer;
+begin
+  Result := (not Exec(ExpandConstant('{sys}\netsh.exe'),
+    'advfirewall firewall show rule name="{#FwRule}"', '', SW_HIDE, ewWaitUntilTerminated, Code))
+    or (Code <> 0);
+end;
+
+function ShouldRelaunch: Boolean;
+begin
+  Result := ExpandConstant('{param:relaunch|0}') = '1';
+end;

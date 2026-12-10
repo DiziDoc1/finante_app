@@ -7,6 +7,7 @@ import 'features/settings/settings_screen.dart';
 import 'features/stats/dashboard_screen.dart';
 import 'features/stats/stats_screen.dart';
 import 'features/transactions/transactions_screen.dart';
+import 'features/update/update_ui.dart';
 import 'l10n/l10n.dart';
 
 class FinanteApp extends ConsumerWidget {
@@ -57,7 +58,11 @@ class HomeShell extends ConsumerWidget {
       const InsightsScreen(),
       const SettingsScreen(),
     ];
-    final body = IndexedStack(index: index, children: pages);
+    // Bara „Actualizează” apare deasupra ecranelor când e o versiune nouă.
+    final body = Column(children: [
+      const UpdateBanner(),
+      Expanded(child: IndexedStack(index: index, children: pages)),
+    ]);
 
     return LayoutBuilder(builder: (context, c) {
       if (c.maxWidth >= 800) {

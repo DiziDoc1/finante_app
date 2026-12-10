@@ -1741,6 +1741,102 @@ abstract class AppLocalizations {
   /// In ro, this message translates to:
   /// **'asociat: {time}'**
   String deviceAdded(Object time);
+
+  /// No description provided for @updateTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Actualizări'**
+  String get updateTitle;
+
+  /// No description provided for @updateCurrent.
+  ///
+  /// In ro, this message translates to:
+  /// **'Versiunea instalată: {version}'**
+  String updateCurrent(Object version);
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In ro, this message translates to:
+  /// **'Versiune nouă: {version}'**
+  String updateAvailable(Object version);
+
+  /// No description provided for @updateButton.
+  ///
+  /// In ro, this message translates to:
+  /// **'Actualizează'**
+  String get updateButton;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In ro, this message translates to:
+  /// **'Se descarcă… {percent}%'**
+  String updateDownloading(Object percent);
+
+  /// No description provided for @updateDevBuild.
+  ///
+  /// In ro, this message translates to:
+  /// **'Versiune de dezvoltare: fără actualizări automate.'**
+  String get updateDevBuild;
+
+  /// No description provided for @updateUpToDate.
+  ///
+  /// In ro, this message translates to:
+  /// **'Ai ultima versiune.'**
+  String get updateUpToDate;
+
+  /// No description provided for @updateCheckNow.
+  ///
+  /// In ro, this message translates to:
+  /// **'Verifică acum'**
+  String get updateCheckNow;
+
+  /// No description provided for @updateStoreManaged.
+  ///
+  /// In ro, this message translates to:
+  /// **'Actualizările vin din Microsoft Store.'**
+  String get updateStoreManaged;
+
+  /// No description provided for @updateTokenLabel.
+  ///
+  /// In ro, this message translates to:
+  /// **'Token GitHub (doar dacă depozitul e privat)'**
+  String get updateTokenLabel;
+
+  /// No description provided for @updateTokenHelp.
+  ///
+  /// In ro, this message translates to:
+  /// **'Token „fine-grained” doar pentru depozitul aplicației, cu acces doar de citire la „Contents”. Se păstrează criptat pe acest dispozitiv.'**
+  String get updateTokenHelp;
+
+  /// No description provided for @updateErrNotFound.
+  ///
+  /// In ro, this message translates to:
+  /// **'Nu găsesc versiunile pe GitHub. Dacă depozitul e privat, adaugă mai jos un token GitHub.'**
+  String get updateErrNotFound;
+
+  /// No description provided for @updateErr.
+  ///
+  /// In ro, this message translates to:
+  /// **'Actualizarea nu a reușit: {error}'**
+  String updateErr(Object error);
+
+  /// No description provided for @updateErrSignature.
+  ///
+  /// In ro, this message translates to:
+  /// **'Fișierul descărcat nu e semnat de același autor ca aplicația instalată. Nu l-am instalat.'**
+  String get updateErrSignature;
+
+  /// No description provided for @updateAllowInstall.
+  ///
+  /// In ro, this message translates to:
+  /// **'Permite „Instalarea aplicațiilor necunoscute” pentru Finanțe în ecranul deschis, apoi apasă din nou Actualizează.'**
+  String get updateAllowInstall;
+
+  /// No description provided for @receiptModuleDownloading.
+  ///
+  /// In ro, this message translates to:
+  /// **'Modulul de recunoaștere a textului se descarcă prin Google Play Services. Verifică internetul și încearcă din nou peste un minut.'**
+  String get receiptModuleDownloading;
 }
 
 class _AppLocalizationsDelegate

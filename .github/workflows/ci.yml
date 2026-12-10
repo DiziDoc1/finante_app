@@ -52,7 +52,7 @@ jobs:
             -keysize 2048 -validity 30 -storepass "$P" -keypass "$P" -dname "CN=Finante CI"
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=ci\nkeyPassword=%s\n' \
             "$RUNNER_TEMP/ci.jks" "$P" "$P" > android/key.properties
-      - run: flutter build apk --release
+      - run: flutter build apk --release --target-platform android-arm,android-arm64
       - name: Verify signature, report size
         run: |
           set -euo pipefail

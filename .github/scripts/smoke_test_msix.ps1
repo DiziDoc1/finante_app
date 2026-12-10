@@ -23,10 +23,11 @@ for ($i = 0; $i -lt 30 -and -not $healthy; $i++) {
     if ($r.app -eq 'finante' -and $r.protocol -ge 2) { $healthy = $true }
   } catch { }
 }
-$proc = Get-Process finante_app -ErrorAction SilentlyContinue
-$fromPackage = $proc | Where-Object { $_.Path -like "*\WindowsApps\*" }
+# Read the paths before stopping the processes (Path is empty afterwards).
+$paths = @(Get-Process finante_app -ErrorAction SilentlyContinue | ForEach-Object { $_.Path })
+$fromPackage = @($paths | Where-Object { $_ -like "*\WindowsApps\*" })
 Get-Process finante_app -ErrorAction SilentlyContinue | Stop-Process -Force
 Remove-AppxPackage -Package $pkg.PackageFullName
 if (-not $healthy) { throw 'Packaged app never answered https /health' }
-if (-not $fromPackage) { throw "finante_app is not running from the package: $($proc.Path)" }
-Write-Host "OK packaged app started from $($fromPackage[0].Path) and answered https /health"
+if ($fromPackage.Count -eq 0) { throw "finante_app is not running from the package: $($paths -join ', ')" }
+Write-Host "OK packaged app started from $($fromPackage[0]) and answered https /health"

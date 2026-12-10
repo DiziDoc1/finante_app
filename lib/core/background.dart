@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/import/notification_bridge.dart';
 import '../features/import/notification_parser.dart';
+import '../features/update/update_ui.dart';
 import '../l10n/l10n.dart';
 import 'db/database.dart';
 import 'providers.dart';
@@ -34,11 +35,18 @@ Future<void> setDiagnosticMode(AppDatabase db, bool on) async {
 class BackgroundServices with WidgetsBindingObserver {
   final ProviderContainer container;
   Timer? _timer;
+  Timer? _updateTimer;
 
   BackgroundServices(this.container);
 
   Future<void> start() async {
     WidgetsBinding.instance.addObserver(this);
+    // Versiuni noi pe GitHub: la 15 secunde după pornire, apoi la 6 ore.
+    void checkUpdates() => container.read(updateProvider.notifier).check();
+    _updateTimer = Timer(const Duration(seconds: 15), () {
+      checkUpdates();
+      _updateTimer = Timer.periodic(const Duration(hours: 6), (_) => checkUpdates());
+    });
     if (isDesktop) {
       try {
         await container.read(syncServerProvider).start();
@@ -108,6 +116,7 @@ class BackgroundServices with WidgetsBindingObserver {
 
   void dispose() {
     _timer?.cancel();
+    _updateTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
   }
 }

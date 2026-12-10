@@ -26,6 +26,17 @@ Android (phone = notification reader + sync client). UI text is Romanian.
   QR code, or learned after checking the HMAC proof from `/health`
   (`lib/core/sync/sync_security.dart`). The token is sent only after that
   check. Never add a plain-HTTP fallback or accept an unpinned certificate.
+  The PC in turn checks the phone on every sync: the phone signs a fresh
+  `/challenge` with its device key (registered via `/pair`, only while the QR
+  code is shown) and gets a 10-minute session; `/sync/*` accepts only that
+  session, never the pairing token.
+- Sync conflicts don't depend on device clocks: phone edits are stamped in PC
+  time (offset measured at each sync) and always after the version they
+  replace (`AppDatabase.editStamp`).
+- In-app updates read GitHub Releases (`lib/features/update/`); CI passes
+  `--dart-define=FINANTE_BUILD/FINANTE_VERSION`, and the tag must stay
+  `v<version>.<run number>`. ML Kit (text, barcode) comes from Google Play
+  Services, not the APK.
 - Branches and pull requests are checked by `.github/workflows/ci.yml`
   (throwaway keys, publishes nothing). Any push to `main` publishes a release
   that the user installs, so changes go through a branch first.

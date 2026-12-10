@@ -94,7 +94,13 @@ jobs:
           keyPassword=$ANDROID_STORE_PASSWORD
           EOF
       - name: Build APK
-        run: flutter build apk --release --build-number=${{ github.run_number }}
+        run: |
+          ver=$(sed -n 's/^version:[[:space:]]*\([0-9.]*\).*/\1/p' pubspec.yaml)
+          # arm + arm64 only: x86_64 is for emulators and adds ~22 MB.
+          flutter build apk --release --build-number=${{ github.run_number }} \
+            --target-platform android-arm,android-arm64 \
+            --dart-define=FINANTE_BUILD=${{ github.run_number }} \
+            --dart-define=FINANTE_VERSION=$ver.${{ github.run_number }}
       - name: Verify APK signature
         run: |
           set -euo pipefail
@@ -122,7 +128,13 @@ jobs:
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
       - run: flutter pub get
-      - run: flutter build windows --release --build-number=${{ github.run_number }}
+      - name: Build Windows app
+        shell: bash
+        run: |
+          ver=$(sed -n 's/^version:[[:space:]]*\([0-9.]*\).*/\1/p' pubspec.yaml)
+          flutter build windows --release --build-number=${{ github.run_number }} \
+            --dart-define=FINANTE_BUILD=${{ github.run_number }} \
+            --dart-define=FINANTE_VERSION=$ver.${{ github.run_number }}
       - name: Fetch signing keys
         shell: bash
         env:

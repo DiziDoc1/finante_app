@@ -76,3 +76,20 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// ML Kit from Google Play Services instead of bundled models: the text
+// recognition and barcode modules (about 16 MB of native code per ABI) are
+// downloaded by Play Services on the phone, so they are not in the APK.
+// google_mlkit_text_recognition depends on the bundled artifact; the
+// Play Services one has the same API (com.google.mlkit.vision.text.*).
+configurations.configureEach {
+    exclude(group = "com.google.mlkit", module = "text-recognition")
+}
+
+dependencies {
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.2")
+    // Same version as mobile_scanner's unbundled mode; used here to ask Play
+    // Services to download both modules right after install (MainActivity).
+    implementation("com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1")
+    implementation("com.google.android.gms:play-services-base:18.11.1")
+}

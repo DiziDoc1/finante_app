@@ -11,7 +11,8 @@ import '../../ui/common.dart';
 import '../transactions/transaction_edit_sheet.dart';
 import 'receipt_parser.dart';
 
-/// Recunoașterea textului (ML Kit) rulează pe telefon, fără internet.
+/// Recunoașterea textului (ML Kit) rulează pe telefon, fără internet. Modulul
+/// vine din Google Play Services (descărcat o dată), nu e inclus în APK.
 /// Pe PC nu există, acolo plățile cash se adaugă manual.
 bool get receiptScanSupported => Platform.isAndroid || Platform.isIOS;
 
@@ -50,7 +51,12 @@ Future<void> scanReceipt(BuildContext context, WidgetRef ref,
   } catch (e) {
     if (context.mounted) {
       Navigator.of(context, rootNavigator: true).pop();
-      showSnack(context, tr.receiptError('$e'), error: true);
+      // Modulul vine din Google Play Services; prima dată poate fi încă în
+      // curs de descărcare.
+      final downloading = RegExp('download|optional module|unavailable', caseSensitive: false)
+          .hasMatch('$e');
+      showSnack(context, downloading ? tr.receiptModuleDownloading : tr.receiptError('$e'),
+          error: true);
     }
     return;
   }

@@ -1028,4 +1028,66 @@ class AppLocalizationsRo extends AppLocalizations {
   String deviceAdded(Object time) {
     return 'asociat: $time';
   }
+
+  @override
+  String get updateTitle => 'Actualizări';
+
+  @override
+  String updateCurrent(Object version) {
+    return 'Versiunea instalată: $version';
+  }
+
+  @override
+  String updateAvailable(Object version) {
+    return 'Versiune nouă: $version';
+  }
+
+  @override
+  String get updateButton => 'Actualizează';
+
+  @override
+  String updateDownloading(Object percent) {
+    return 'Se descarcă… $percent%';
+  }
+
+  @override
+  String get updateDevBuild =>
+      'Versiune de dezvoltare: fără actualizări automate.';
+
+  @override
+  String get updateUpToDate => 'Ai ultima versiune.';
+
+  @override
+  String get updateCheckNow => 'Verifică acum';
+
+  @override
+  String get updateStoreManaged => 'Actualizările vin din Microsoft Store.';
+
+  @override
+  String get updateTokenLabel => 'Token GitHub (doar dacă depozitul e privat)';
+
+  @override
+  String get updateTokenHelp =>
+      'Token „fine-grained” doar pentru depozitul aplicației, cu acces doar de citire la „Contents”. Se păstrează criptat pe acest dispozitiv.';
+
+  @override
+  String get updateErrNotFound =>
+      'Nu găsesc versiunile pe GitHub. Dacă depozitul e privat, adaugă mai jos un token GitHub.';
+
+  @override
+  String updateErr(Object error) {
+    return 'Actualizarea nu a reușit: $error';
+  }
+
+  @override
+  String get updateErrSignature =>
+      'Fișierul descărcat nu e semnat de același autor ca aplicația instalată. Nu l-am instalat.';
+
+  @override
+  String get updateAllowInstall =>
+      'Permite „Instalarea aplicațiilor necunoscute” pentru Finanțe în ecranul deschis, apoi apasă din nou Actualizează.';
+
+  @override
+  String get receiptModuleDownloading =>
+      'Modulul de recunoaștere a textului se descarcă prin Google Play Services. Verifică internetul și încearcă din nou peste un minut.';
 }

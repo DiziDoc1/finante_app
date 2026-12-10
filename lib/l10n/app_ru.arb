@@ -271,5 +271,21 @@
   "noPairedDevices": "Пока нет привязанных телефонов.",
   "removeDevice": "Отвязать телефон",
   "pairingWindowHelp": "Новый телефон можно привязать только пока здесь показан QR-код (не дольше 10 минут).",
-  "deviceAdded": "привязан: {time}"
+  "deviceAdded": "привязан: {time}",
+  "updateTitle": "Обновления",
+  "updateCurrent": "Установленная версия: {version}",
+  "updateAvailable": "Новая версия: {version}",
+  "updateButton": "Обновить",
+  "updateDownloading": "Загрузка… {percent}%",
+  "updateDevBuild": "Версия для разработки: без автообновлений.",
+  "updateUpToDate": "Установлена последняя версия.",
+  "updateCheckNow": "Проверить сейчас",
+  "updateStoreManaged": "Обновления приходят из Microsoft Store.",
+  "updateTokenLabel": "Токен GitHub (только если репозиторий приватный)",
+  "updateTokenHelp": "Токен «fine-grained» только для репозитория приложения, с доступом «Contents» только на чтение. Хранится зашифрованным на этом устройстве.",
+  "updateErrNotFound": "Не удаётся найти версии на GitHub. Если репозиторий приватный, добавьте ниже токен GitHub.",
+  "updateErr": "Обновление не удалось: {error}",
+  "updateErrSignature": "Загруженный файл подписан не тем же автором, что установленное приложение. Он не установлен.",
+  "updateAllowInstall": "Разрешите Finanțe «Установку неизвестных приложений» на открывшемся экране, затем снова нажмите «Обновить».",
+  "receiptModuleDownloading": "Модуль распознавания текста загружается через Google Play Services. Проверьте интернет и попробуйте через минуту."
 }
