@@ -97,7 +97,8 @@
   "appPackage": "App package",
   "appPackageHint": "e.g. md.maib.mobile",
   "diagnosticMode": "Diagnostic mode",
-  "diagnosticModeHelp": "Saves notifications from any app so you can find the bank's package name. Turn it off afterwards.",
+  "diagnosticModeHelp": "Saves notifications from any app so you can find the bank's package name. Turns itself off after 30 minutes; unrecognized notifications are deleted after 7 days."
+,
   "recentNotifications": "Latest received notifications",
   "receivedNotifications": "Received notifications",
   "checkNow": "Check now",
@@ -288,5 +289,16 @@
   "otherIncome": "Other income",
   "incomeWentTo": "Where the income went",
   "salaryAmount": "salary {amount}",
-  "incomeVsExpenses": "Income and expenses"
+  "incomeVsExpenses": "Income and expenses",
+  "syncErrUntrusted": "A device on the network answered for the PC but could not prove it is the paired PC. Nothing was sent. Scan the QR code on the PC again.",
+  "diagnosticModeUntil": "On until {time}.",
+  "syncErrPairingClosed": "The PC isn't accepting new phones right now. On the PC open Settings → Show QR code and try again.",
+  "syncErrDeviceRevoked": "The PC no longer recognizes this phone. On the PC open Show QR code, then scan it again with the phone.",
+  "pairedDevices": "Paired phones",
+  "noPairedDevices": "No phones paired yet.",
+  "removeDevice": "Remove phone",
+  "pairingWindowHelp": "A new phone can pair only while the QR code is shown here (10 minutes at most).",
+  "deviceAdded": "paired: {time}",
+  "notifTextNotSaved": "(not a payment: text is not kept)",
+  "updateWrongSigner": "The update isn't signed by the same author as the installed app, so it was not installed."
 }

@@ -325,7 +325,7 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get diagnosticModeHelp =>
-      'Salvează notificările de la orice aplicație, ca să afli numele pachetului băncii. Oprește-l după aceea.';
+      'Salvează notificările de la orice aplicație, ca să afli numele pachetului băncii. Se oprește singur după 30 de minute; notificările nerecunoscute se șterg după 7 zile.';
 
   @override
   String get recentNotifications => 'Ultimele notificări primite';
@@ -1089,4 +1089,46 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get incomeVsExpenses => 'Venituri și cheltuieli';
+
+  @override
+  String get syncErrUntrusted =>
+      'Un dispozitiv din rețea răspunde în locul PC-ului, dar nu poate dovedi că este PC-ul asociat. Datele nu au fost trimise. Scanează din nou codul QR de pe PC.';
+
+  @override
+  String diagnosticModeUntil(Object time) {
+    return 'Pornit până la $time.';
+  }
+
+  @override
+  String get syncErrPairingClosed =>
+      'PC-ul nu acceptă acum telefoane noi. Pe PC deschide Setări → Arată codul QR și încearcă din nou.';
+
+  @override
+  String get syncErrDeviceRevoked =>
+      'PC-ul nu mai recunoaște acest telefon. Pe PC deschide Arată codul QR, apoi pe telefon scanează-l din nou.';
+
+  @override
+  String get pairedDevices => 'Telefoane asociate';
+
+  @override
+  String get noPairedDevices => 'Niciun telefon asociat încă.';
+
+  @override
+  String get removeDevice => 'Elimină telefonul';
+
+  @override
+  String get pairingWindowHelp =>
+      'Un telefon nou se poate asocia doar cât timp codul QR e afișat aici (cel mult 10 minute).';
+
+  @override
+  String deviceAdded(Object time) {
+    return 'asociat: $time';
+  }
+
+  @override
+  String get notifTextNotSaved => '(nu e plată: textul nu se păstrează)';
+
+  @override
+  String get updateWrongSigner =>
+      'Actualizarea nu e semnată de același autor ca aplicația instalată, așa că nu a fost instalată.';
 }

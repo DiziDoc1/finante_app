@@ -21,6 +21,13 @@ Android (phone = notification reader + sync client). UI text is Romanian.
 - Commit messages and PR descriptions in **English**.
 - Never commit real bank statements or personal data (IBAN, account and card
   numbers). Tests use the synthetic statement in `test/helpers/fake_maib_pdf.dart`.
+- Notification privacy: only tracked packages are read; one-time codes are
+  dropped natively (`BankNotificationListener.isSecretCode`, mirrored by
+  `isSecretCode` in `notification_parser.dart`: keep both in sync); non-payment
+  notifications keep only a sha1 fingerprint; diagnostic mode lasts 30 minutes.
+- Sync is HTTPS with a pinned self-signed certificate and per-phone EC keys
+  (`lib/core/sync/sync_security.dart`); never reintroduce plain HTTP or
+  `usesCleartextTraffic`. GitHub Actions are pinned to commit SHAs.
 
 ## Commands
 - `flutter pub get && dart run build_runner build --delete-conflicting-outputs`

@@ -1,5 +1,9 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
@@ -24,7 +28,36 @@ class AppDatabase extends _$AppDatabase {
   /// true pe PC (sursa de adevăr), false pe telefon.
   final bool isServer;
 
-  AppDatabase(super.e, {required this.isServer});
+  /// Ceasul dispozitivului (înlocuit în teste ca să simuleze un ceas greșit).
+  final DateTime Function() clock;
+
+  AppDatabase(super.e, {required this.isServer, this.clock = DateTime.now});
+
+  /// Ceas PC − ceas telefon, în ms, măsurat la fiecare sincronizare (vezi
+  /// [setClockOffset]). Pe PC e 0: ora PC-ului e referința pentru toate
+  /// modificările, ca să poată fi comparate între ele.
+  int clockOffsetMs = 0;
+
+  Future<void> loadClockOffset() async {
+    clockOffsetMs = isServer ? 0 : int.tryParse(await getValue('clock_offset_ms') ?? '') ?? 0;
+  }
+
+  Future<void> setClockOffset(int ms) async {
+    if (isServer) return;
+    clockOffsetMs = ms;
+    await setValue('clock_offset_ms', '$ms');
+  }
+
+  /// Momentul unei modificări locale, în ceasul PC-ului, și mereu după
+  /// versiunea pe care o înlocuiește ([previous] = `updatedAt` al rândului
+  /// existent). O modificare făcută peste o versiune o bate întotdeauna, oricât
+  /// de greșit ar fi ceasul unui dispozitiv; doar două modificări făcute
+  /// independent pe PC și pe telefon se compară după oră.
+  @visibleForTesting
+  int editStamp(int? previous) {
+    final now = clock().millisecondsSinceEpoch + clockOffsetMs;
+    return previous == null || now > previous ? now : previous + 1;
+  }
 
   /// Deschide baza de date în folderul de date al aplicației
   /// (Windows: %APPDATA%\Finante\Finante\finante.sqlite, după CompanyName/ProductName din Runner.rc).
@@ -39,7 +72,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -51,8 +84,24 @@ class AppDatabase extends _$AppDatabase {
           // v2: venituri pe subcategorii (Salariu, Transferuri primite) și
           // „Trimise altor persoane”; regulile P2P își schimbă categoria.
           if (from < 2) await upgradeDefaultsToV2();
+          // v3: textul notificărilor nerecunoscute nu se mai păstrează.
+          if (from < 3) await redactIgnoredNotifications();
         },
       );
+
+  /// Șterge textul notificărilor nerecunoscute deja salvate (inclusiv cele din
+  /// modul diagnostic), păstrând doar amprenta pentru dubluri.
+  Future<void> redactIgnoredNotifications() async {
+    final rows = await (select(rawNotifications)
+          ..where((n) => n.status.equals('ignored')))
+        .get();
+    for (final r in rows) {
+      if (isRedactedNotificationBody(r.body)) continue;
+      await (update(rawNotifications)..where((n) => n.id.equals(r.id))).write(
+          RawNotificationsCompanion(
+              title: const Value(''), body: Value(redactedNotificationBody(r.body))));
+    }
+  }
 
   /// Adaugă categoriile/regulile implicite noi, scoate regulile implicite
   /// înlocuite (nu pe cele ale utilizatorului) și recategorisește
@@ -129,7 +178,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Ștampilă strict crescătoare (ms), folosită pe PC.
   int nextStamp() {
-    final now = DateTime.now().millisecondsSinceEpoch;
+    final now = clock().millisecondsSinceEpoch;
     _lastStamp = now > _lastStamp ? now : _lastStamp + 1;
     return _lastStamp;
   }
@@ -146,8 +195,8 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Valori pentru coloanele de sincronizare la o modificare locală.
-  ({int updatedAt, Value<int> serverUpdatedAt, bool dirty}) _touch() => (
-        updatedAt: DateTime.now().millisecondsSinceEpoch,
+  ({int updatedAt, Value<int> serverUpdatedAt, bool dirty}) _touch(int? previous) => (
+        updatedAt: editStamp(previous),
         serverUpdatedAt: isServer ? Value(nextStamp()) : const Value.absent(),
         dirty: !isServer,
       );
@@ -166,9 +215,12 @@ class AppDatabase extends _$AppDatabase {
         ..orderBy([(c) => OrderingTerm(expression: c.sortOrder)]))
       .get();
 
-  Future<void> saveCategory(CategoriesCompanion c) {
-    final t = _touch();
-    return into(categories).insertOnConflictUpdate(c.copyWith(
+  Future<void> saveCategory(CategoriesCompanion c) async {
+    final prev = c.id.present
+        ? await (select(categories)..where((x) => x.id.equals(c.id.value))).getSingleOrNull()
+        : null;
+    final t = _touch(prev?.updatedAt);
+    await into(categories).insertOnConflictUpdate(c.copyWith(
       updatedAt: Value(t.updatedAt),
       serverUpdatedAt: t.serverUpdatedAt,
       dirty: Value(t.dirty),
@@ -218,9 +270,12 @@ class AppDatabase extends _$AppDatabase {
   Future<List<CategoryRule>> allRules() =>
       (select(categoryRules)..where((r) => r.deleted.equals(false))).get();
 
-  Future<void> saveRule(CategoryRulesCompanion r) {
-    final t = _touch();
-    return into(categoryRules).insertOnConflictUpdate(r.copyWith(
+  Future<void> saveRule(CategoryRulesCompanion r) async {
+    final prev = r.id.present
+        ? await (select(categoryRules)..where((x) => x.id.equals(r.id.value))).getSingleOrNull()
+        : null;
+    final t = _touch(prev?.updatedAt);
+    await into(categoryRules).insertOnConflictUpdate(r.copyWith(
       updatedAt: Value(t.updatedAt),
       serverUpdatedAt: t.serverUpdatedAt,
       dirty: Value(t.dirty),
@@ -323,9 +378,12 @@ class AppDatabase extends _$AppDatabase {
     return row?.read(transactions.date.max());
   }
 
-  Future<void> saveTransaction(TransactionsCompanion c) {
-    final t = _touch();
-    return into(transactions).insertOnConflictUpdate(c.copyWith(
+  Future<void> saveTransaction(TransactionsCompanion c) async {
+    final prev = c.id.present
+        ? await (select(transactions)..where((x) => x.id.equals(c.id.value))).getSingleOrNull()
+        : null;
+    final t = _touch(prev?.updatedAt);
+    await into(transactions).insertOnConflictUpdate(c.copyWith(
       updatedAt: Value(t.updatedAt),
       serverUpdatedAt: t.serverUpdatedAt,
       dirty: Value(t.dirty),
@@ -380,9 +438,11 @@ class AppDatabase extends _$AppDatabase {
   Future<List<Budget>> allBudgets() =>
       (select(budgets)..where((b) => b.deleted.equals(false))).get();
 
-  Future<void> saveBudget(String categoryId, double? limit) {
-    final t = _touch();
-    return into(budgets).insertOnConflictUpdate(BudgetsCompanion(
+  Future<void> saveBudget(String categoryId, double? limit) async {
+    final prev = await (select(budgets)..where((x) => x.categoryId.equals(categoryId)))
+        .getSingleOrNull();
+    final t = _touch(prev?.updatedAt);
+    await into(budgets).insertOnConflictUpdate(BudgetsCompanion(
       categoryId: Value(categoryId),
       monthlyLimit: Value(limit ?? 0),
       deleted: Value(limit == null || limit <= 0),
@@ -399,12 +459,29 @@ class AppDatabase extends _$AppDatabase {
   Future<int> logNotification(RawNotificationsCompanion n) =>
       into(rawNotifications).insert(n);
 
+  /// Jurnalul de notificări nu crește la nesfârșit: cele nerecunoscute
+  /// (inclusiv cele de la alte aplicații, salvate în modul diagnostic) se
+  /// șterg după [ignoredFor], toate celelalte după [keepFor].
+  Future<int> pruneRawNotifications({
+    Duration ignoredFor = const Duration(days: 7),
+    Duration keepFor = const Duration(days: 90),
+    DateTime? now,
+  }) {
+    final t = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    return (delete(rawNotifications)
+          ..where((n) =>
+              (n.status.equals('ignored') &
+                  n.postedAt.isSmallerThanValue(t - ignoredFor.inMilliseconds)) |
+              n.postedAt.isSmallerThanValue(t - keepFor.inMilliseconds)))
+        .go();
+  }
+
   Future<bool> notificationSeen(String pkg, int postedAt, String body) async {
     final r = await (select(rawNotifications)
           ..where((n) =>
               n.packageName.equals(pkg) &
               n.postedAt.equals(postedAt) &
-              n.body.equals(body))
+              n.body.isIn([body, redactedNotificationBody(body)]))
           ..limit(1))
         .getSingleOrNull();
     return r != null;
@@ -616,3 +693,11 @@ class SyncBundle {
         ],
       );
 }
+
+/// Ce rămâne în jurnal dintr-o notificare nerecunoscută: doar o amprentă a
+/// textului (pentru dubluri), nu textul. Notificările care nu sunt plăți (de
+/// ex. mesaje de la bancă) nu se păstrează.
+String redactedNotificationBody(String text) =>
+    'sha1:${sha1.convert(utf8.encode(text))}';
+
+bool isRedactedNotificationBody(String body) => body.startsWith('sha1:');

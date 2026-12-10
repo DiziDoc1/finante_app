@@ -31,7 +31,7 @@ class ParsedNotification {
 /// Pachetele Android urmărite implicit (potrivire după prefix).
 const defaultNotificationPackages = <String>[
   'com.google.android.apps.walletnfcrel', // Google Wallet / Google Pay
-  'com.google.android.gms', // unele notificări Google Pay vin de aici
+
   'md.maib', // aplicația maib (orice pachet care începe cu md.maib)
 ];
 
@@ -42,6 +42,20 @@ const defaultNotificationPackages = <String>[
 /// Aplicația maib pune totul în text, ex. „Plata 82.00 MDL LINELLA 118 …”.
 /// Parserul e tolerant: caută o sumă cu valută oriunde în notificare, iar
 /// comerciantul îl ia din titlu sau din textul rămas.
+/// Notificare cu un cod de unică folosință (OTP, 3-D Secure, parolă): nu se
+/// salvează nicăieri. Aceeași regulă ca `isSecretCode` din
+/// BankNotificationListener.kt (care o aplică înainte de coadă).
+bool isSecretCode(String s) =>
+    _codeWords.hasMatch(s) && _codeNumber.hasMatch(s);
+
+final _codeWords = RegExp(
+    r'(?<![\p{L}])(cod(ul)?|code|otp|parol[aă]|password|pin|3-?d ?secure|код|кода|пароль)(?![\p{L}])',
+    caseSensitive: false,
+    unicode: true);
+final _codeNumber = RegExp(
+    r'(?<![\d.,*•])\d{4,8}(?!\d|[.,]\d)(?!\s*(mdl|lei|l\b|usd|eur|ron|rub|uah|\$|€))',
+    caseSensitive: false);
+
 class NotificationParser {
   static const _currencyMap = {
     'MDL': 'MDL', 'L': 'MDL', 'LEI': 'MDL', 'LEU': 'MDL',

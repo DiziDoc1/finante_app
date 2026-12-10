@@ -24,6 +24,16 @@ class TxnCategoryFilter extends Notifier<String?> {
 final txnCategoryFilterProvider =
     NotifierProvider<TxnCategoryFilter, String?>(TxnCategoryFilter.new);
 
+/// Filtru după tip, setat din plăcile de pe Panou: 'expense' | 'income' |
+/// 'transfer' (tipul categoriei părinte, ca în statistici).
+class TxnKindFilter extends Notifier<String?> {
+  @override
+  String? build() => null;
+  void set(String? kind) => state = kind;
+}
+
+final txnKindFilterProvider = NotifierProvider<TxnKindFilter, String?>(TxnKindFilter.new);
+
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key});
 
@@ -42,6 +52,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final catMap = {for (final c in cats) c.id: c};
     final month = ref.watch(selectedMonthProvider);
     final catFilter = ref.watch(txnCategoryFilterProvider);
+    final kindFilter = ref.watch(txnKindFilterProvider);
+    String kindOf(String? id) {
+      final c = catMap[id ?? Cat.other];
+      if (c == null) return 'expense';
+      return (c.parentId != null ? catMap[c.parentId]?.kind : null) ?? c.kind;
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -83,6 +99,26 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             ),
           ]),
         ),
+        if (kindFilter != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: InputChip(
+                avatar: Icon(switch (kindFilter) {
+                  'income' => Icons.trending_up,
+                  'transfer' => Icons.swap_horiz,
+                  _ => Icons.shopping_bag,
+                }, size: 18),
+                label: Text(switch (kindFilter) {
+                  'income' => tr.catIncome,
+                  'transfer' => tr.catTransfer,
+                  _ => tr.expenses,
+                }),
+                onDeleted: () => ref.read(txnKindFilterProvider.notifier).set(null),
+              ),
+            ),
+          ),
         Expanded(
           child: txAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
@@ -94,6 +130,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                     (t.date.isBefore(month) || !t.date.isBefore(nextMonth(month)))) {
                   return false;
                 }
+                if (kindFilter != null && kindOf(t.categoryId) != kindFilter) return false;
                 if (catFilter != null &&
                     t.categoryId != catFilter &&
                     catMap[t.categoryId]?.parentId != catFilter) {

@@ -110,6 +110,11 @@ class DashboardScreen extends ConsumerWidget {
                     ? stats.summarize(all, prevMonth(month), untilDay: now.day)
                     : prev,
                 partial: month.year == now.year && month.month == now.month,
+                onTap: (kind) {
+                  ref.read(txnCategoryFilterProvider.notifier).set(null);
+                  ref.read(txnKindFilterProvider.notifier).set(kind);
+                  onNavigate(1);
+                },
               ),
               if (cur.income > 0) _IncomeCard(summary: cur, stats: stats),
               SectionCard(
@@ -122,6 +127,7 @@ class DashboardScreen extends ConsumerWidget {
                         summary: cur,
                         stats: stats,
                         onCategoryTap: (id) {
+                          ref.read(txnKindFilterProvider.notifier).set(null);
                           ref.read(txnCategoryFilterProvider.notifier).set(id);
                           onNavigate(1);
                         },
@@ -156,17 +162,25 @@ class _SummaryRow extends StatelessWidget {
   final MonthSummary cur;
   final MonthSummary prev;
   final bool partial;
-  const _SummaryRow({required this.cur, required this.prev, this.partial = false});
+
+  /// Apăsare pe o placă: 'expense' | 'income' | 'transfer'.
+  final ValueChanged<String> onTap;
+  const _SummaryRow(
+      {required this.cur, required this.prev, this.partial = false, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final diff = prev.spent > 0 ? (cur.spent - prev.spent) / prev.spent * 100 : null;
     final scheme = Theme.of(context).colorScheme;
-    Widget tile(String label, String value, {String? sub, Color? subColor, IconData? icon}) =>
+    Widget tile(String label, String value,
+            {required String kind, String? sub, Color? subColor, IconData? icon}) =>
         Expanded(
           child: Card(
             margin: const EdgeInsets.all(6),
-            child: Padding(
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => onTap(kind),
+              child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
@@ -188,6 +202,7 @@ class _SummaryRow extends StatelessWidget {
                   Text(sub,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(color: subColor)),
               ]),
+              ),
             ),
           ),
         );
@@ -199,6 +214,7 @@ class _SummaryRow extends StatelessWidget {
           tr.expenses,
           money(cur.spent, short: true),
           icon: Icons.shopping_bag,
+          kind: 'expense',
           sub: diff == null
               ? tr.paymentsCount(cur.expenseCount)
               : '${diff >= 0 ? '▲' : '▼'} ${diff.abs().toStringAsFixed(0)}% '
@@ -207,11 +223,13 @@ class _SummaryRow extends StatelessWidget {
         ),
         tile(tr.catIncome, money(cur.income, short: true),
             icon: Icons.trending_up,
+            kind: 'income',
             sub: cur.salary > 0
                 ? tr.salaryAmount(money(cur.salary, short: true))
                 : tr.incomeHint),
         tile(tr.catTransfer, money(cur.transfersIn - cur.transfersOut, short: true),
             icon: Icons.swap_horiz,
+            kind: 'transfer',
             sub: '+${money(cur.transfersIn, short: true)} / '
                 '-${money(cur.transfersOut, short: true)}'),
       ]),

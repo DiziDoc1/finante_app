@@ -4,12 +4,15 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import java.io.File
+import java.security.MessageDigest
 
 /**
  * Installs an APK downloaded by the in-app updater through the PackageInstaller
@@ -17,8 +20,12 @@ import java.io.File
  * the result arrives in [InstallResultReceiver].
  */
 object UpdateInstaller {
-    /** Returns "needsPermission" when "Install unknown apps" must be allowed first. */
+    /**
+     * Returns "needsPermission" when "Install unknown apps" must be allowed first,
+     * "wrongSigner" when the APK is not this app signed with the same key.
+     */
     fun install(context: Context, path: String): String {
+        if (!sameSigner(context.packageManager, context.packageName, File(path))) return "wrongSigner"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !context.packageManager.canRequestPackageInstalls()
         ) {
@@ -52,6 +59,29 @@ object UpdateInstaller {
             session.commit(pending.intentSender)
         }
         return "started"
+    }
+
+    /** The APK is this app (same package) signed with the same certificate. */
+    private fun sameSigner(pm: PackageManager, packageName: String, apk: File): Boolean {
+        @Suppress("DEPRECATION")
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+            PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+        val archive = pm.getPackageArchiveInfo(apk.path, flags) ?: return false
+        if (archive.packageName != packageName) return false
+        val incoming = signers(archive)
+        val installed = signers(pm.getPackageInfo(packageName, flags))
+        return incoming.isNotEmpty() && incoming == installed
+    }
+
+    private fun signers(info: PackageInfo): Set<String> {
+        val sigs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.signingInfo?.apkContentsSigners
+        } else {
+            @Suppress("DEPRECATION")
+            info.signatures
+        } ?: return emptySet()
+        val sha = MessageDigest.getInstance("SHA-256")
+        return sigs.map { s -> sha.digest(s.toByteArray()).joinToString("") { "%02x".format(it) } }.toSet()
     }
 }
 

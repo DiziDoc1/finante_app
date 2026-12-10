@@ -135,16 +135,22 @@ class ImportService {
     required String text,
     required DateTime postedAt,
   }) async {
+    // Codurile de unică folosință nu se salvează nicăieri.
+    if (isSecretCode('$title\n$text')) return null;
     final posted = postedAt.millisecondsSinceEpoch;
     if (await db.notificationSeen(packageName, posted, text)) return null;
 
     final parsed = NotificationParser().parse(
         packageName: packageName, title: title, text: text, postedAt: postedAt);
     if (parsed == null) {
+      // Textul unei notificări care nu e plată se păstrează doar în modul
+      // diagnostic (ca să vezi ce trimite banca); altfel doar amprenta.
+      final untilMs = int.tryParse(await db.getValue('notif_capture_all_until') ?? '');
+      final diagnostic = untilMs != null && DateTime.now().millisecondsSinceEpoch < untilMs;
       await db.logNotification(RawNotificationsCompanion.insert(
           packageName: packageName,
-          title: title,
-          body: text,
+          title: diagnostic ? title : '',
+          body: diagnostic ? text : redactedNotificationBody(text),
           postedAt: posted,
           status: 'ignored'));
       return null;

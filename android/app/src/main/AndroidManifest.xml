@@ -7,7 +7,7 @@
 
     <application
         android:label="Finanțe"
-        android:usesCleartextTraffic="true"
+
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

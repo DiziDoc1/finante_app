@@ -8,6 +8,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../core/background.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
+import '../../core/sync/sync_client.dart';
 import '../../core/sync/sync_server.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/common.dart';
@@ -22,27 +23,48 @@ class DesktopSyncSection extends ConsumerStatefulWidget {
 
 class _DesktopSyncSectionState extends ConsumerState<DesktopSyncSection> {
   PairingInfo? _info;
+  List<PairedDevice> _devices = const [];
   bool _showQr = false;
   Timer? _refresh;
+  late final SyncServer _server = ref.read(syncServerProvider);
 
   @override
   void initState() {
     super.initState();
     _load();
-    _refresh = Timer.periodic(const Duration(seconds: 10), (_) {
-      if (mounted) setState(() {});
+    _refresh = Timer.periodic(const Duration(seconds: 5), (_) async {
+      if (!mounted) return;
+      // Asocierea se închide singură după 10 minute: ascundem și codul QR.
+      if (_showQr && !_server.pairingOpen) _showQr = false;
+      await _load();
     });
   }
 
   @override
   void dispose() {
     _refresh?.cancel();
+    _server.closePairing();
     super.dispose();
   }
 
   Future<void> _load() async {
-    final info = await ref.read(syncServerProvider).pairingInfo();
-    if (mounted) setState(() => _info = info);
+    final info = await _server.pairingInfo();
+    final devices = await _server.devices();
+    if (mounted) {
+      setState(() {
+        _info = info;
+        _devices = devices;
+      });
+    }
+  }
+
+  void _toggleQr() {
+    setState(() => _showQr = !_showQr);
+    if (_showQr) {
+      _server.openPairing();
+    } else {
+      _server.closePairing();
+    }
   }
 
   @override
@@ -81,7 +103,7 @@ class _DesktopSyncSectionState extends ConsumerState<DesktopSyncSection> {
         const SizedBox(height: 12),
         Row(children: [
           FilledButton.tonalIcon(
-            onPressed: () => setState(() => _showQr = !_showQr),
+            onPressed: _toggleQr,
             icon: const Icon(Icons.qr_code),
             label: Text(_showQr ? tr.hideQr : tr.showQr),
           ),
@@ -125,7 +147,34 @@ class _DesktopSyncSectionState extends ConsumerState<DesktopSyncSection> {
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
+          const SizedBox(height: 4),
+          Text(tr.pairingWindowHelp,
+              textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
         ],
+        const SizedBox(height: 16),
+        Text(tr.pairedDevices, style: Theme.of(context).textTheme.labelLarge),
+        if (_devices.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(tr.noPairedDevices),
+          ),
+        for (final d in _devices)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.smartphone),
+            title: Text(d.name),
+            subtitle: Text(d.lastSeen == null
+                ? tr.deviceAdded(dateTime(d.addedAt))
+                : tr.lastSync(dateTime(d.lastSeen!))),
+            trailing: IconButton(
+              tooltip: tr.removeDevice,
+              icon: const Icon(Icons.link_off),
+              onPressed: () async {
+                await server.removeDevice(d.id);
+                await _load();
+              },
+            ),
+          ),
       ]),
     );
   }
@@ -162,8 +211,15 @@ class _PhoneSyncSectionState extends ConsumerState<PhoneSyncSection> {
 
   Future<void> _pair(PairingInfo info) async {
     final client = ref.read(syncClientProvider);
-    await client.savePairing(info);
-    final host = await client.findServer(info);
+    await client.savePairingForRegistration(info);
+    String? host;
+    try {
+      host = await client.findServer(info);
+    } on SyncException catch (e) {
+      await _load();
+      if (mounted) showSnack(context, '$e', error: true);
+      return;
+    }
     await _load();
     if (!mounted) return;
     if (host == null) {

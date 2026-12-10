@@ -84,7 +84,8 @@ Future<void> runUpdate(BuildContext context, AppRelease update) async {
     ));
   } catch (e) {
     if (navigator.canPop()) navigator.pop();
-    messenger.showSnackBar(SnackBar(content: Text(tr.updateFailed('$e'))));
+    messenger.showSnackBar(SnackBar(
+        content: Text(e is WrongSignerException ? tr.updateWrongSigner : tr.updateFailed('$e'))));
   } finally {
     progress.dispose();
   }

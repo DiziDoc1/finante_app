@@ -1,0 +1,93 @@
+name: CI (branches and pull requests)
+
+# Checks every branch other than main and every pull request. It never touches
+# the real signing keys and publishes nothing: analyze + tests, an Android APK
+# signed with a throwaway key, and the Windows installer
+# signed with a throwaway certificate, installed and smoke-tested on the runner.
+# Releases stay in release.yml (main only).
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.50.2'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - run: flutter pub get
+      - name: Throwaway signing key
+        run: |
+          set -euo pipefail
+          P=$(openssl rand -hex 16)
+          keytool -genkeypair -keystore "$RUNNER_TEMP/ci.jks" -alias ci -keyalg RSA \
+            -keysize 2048 -validity 30 -storepass "$P" -keypass "$P" -dname "CN=Finante CI"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=ci\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/ci.jks" "$P" "$P" > android/key.properties
+      - run: flutter build apk --release
+      - name: Verify signature, report size
+        run: |
+          set -euo pipefail
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify "$APK"
+          ls -l "$APK"
+          echo "Largest entries:"
+          unzip -l "$APK" | sort -k1 -n -r | head -12
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - name: Ensure unzip is available
+        shell: bash
+        run: command -v unzip || choco install unzip -y --no-progress
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter build windows --release --build-number=${{ github.run_number }}
+      - name: Throwaway code-signing certificate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pass = [guid]::NewGuid().ToString('N')
+          Write-Output "::add-mask::$pass"
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Finante CI' `
+            -CertStoreLocation Cert:\CurrentUser\My -KeyExportPolicy Exportable `
+            -KeyAlgorithm RSA -KeyLength 3072 -NotAfter (Get-Date).AddDays(7)
+          New-Item -ItemType Directory -Force signing | Out-Null
+          Export-PfxCertificate -Cert $cert -FilePath signing/windows-codesign.pfx `
+            -Password (ConvertTo-SecureString $pass -AsPlainText -Force) | Out-Null
+          "WINDOWS_PFX_PASSWORD=$pass" | Set-Content signing/signing.env
+      - name: Installer - sign, package, verify, install, smoke-test
+        shell: pwsh
+        run: ./.github/scripts/sign_package_windows.ps1 -Version 1.0.0.${{ github.run_number }}

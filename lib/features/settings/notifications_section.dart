@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/background.dart';
+import '../../core/db/database.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../l10n/l10n.dart';
@@ -23,7 +24,7 @@ class _NotificationsSectionState extends ConsumerState<NotificationsSection>
     with WidgetsBindingObserver {
   bool? _granted;
   List<String> _packages = defaultNotificationPackages;
-  bool _captureAll = false;
+  DateTime? _diagnosticUntil;
 
   @override
   void initState() {
@@ -47,21 +48,28 @@ class _NotificationsSectionState extends ConsumerState<NotificationsSection>
     final db = ref.read(dbProvider);
     final granted = await NotificationBridge.isPermissionGranted();
     final raw = await db.getValue('notif_packages');
-    final all = await db.getValue('notif_capture_all') == '1';
+    final until = await diagnosticModeUntil(db);
     if (!mounted) return;
     setState(() {
       _granted = granted;
       _packages = raw == null
           ? defaultNotificationPackages
           : [for (final p in jsonDecode(raw) as List) p as String];
-      _captureAll = all;
+      _diagnosticUntil = until;
     });
   }
 
   Future<void> _save() async {
     final db = ref.read(dbProvider);
     await db.setValue('notif_packages', jsonEncode(_packages));
-    await db.setValue('notif_capture_all', _captureAll ? '1' : '0');
+    await ref.read(backgroundProvider).applyNotificationConfig();
+  }
+
+  Future<void> _setDiagnostic(bool on) async {
+    final db = ref.read(dbProvider);
+    await setDiagnosticMode(db, on);
+    final until = await diagnosticModeUntil(db);
+    if (mounted) setState(() => _diagnosticUntil = until);
     await ref.read(backgroundProvider).applyNotificationConfig();
   }
 
@@ -129,13 +137,13 @@ class _NotificationsSectionState extends ConsumerState<NotificationsSection>
         ]),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          value: _captureAll,
-          onChanged: (v) {
-            setState(() => _captureAll = v);
-            _save();
-          },
+          value: _diagnosticUntil != null,
+          onChanged: _setDiagnostic,
           title: Text(tr.diagnosticMode),
-          subtitle: Text(tr.diagnosticModeHelp),
+          subtitle: Text([
+            if (_diagnosticUntil != null) tr.diagnosticModeUntil(hm(_diagnosticUntil!)),
+            tr.diagnosticModeHelp,
+          ].join('\n')),
         ),
         Align(
           alignment: Alignment.centerLeft,
@@ -192,7 +200,8 @@ class RawNotificationsPage extends ConsumerWidget {
                   return ListTile(
                     leading: Icon(icon, color: color),
                     title: Text(n.title.isEmpty ? tr.noTitle : n.title),
-                    subtitle: Text('${n.body}\n${n.packageName} · '
+                    subtitle: Text(
+                        '${isRedactedNotificationBody(n.body) ? tr.notifTextNotSaved : n.body}\n${n.packageName} · '
                         '${dateTime(DateTime.fromMillisecondsSinceEpoch(n.postedAt))}'),
                     isThreeLine: true,
                   );

@@ -682,7 +682,7 @@ abstract class AppLocalizations {
   /// No description provided for @diagnosticModeHelp.
   ///
   /// In ro, this message translates to:
-  /// **'Salvează notificările de la orice aplicație, ca să afli numele pachetului băncii. Oprește-l după aceea.'**
+  /// **'Salvează notificările de la orice aplicație, ca să afli numele pachetului băncii. Se oprește singur după 30 de minute; notificările nerecunoscute se șterg după 7 zile.'**
   String get diagnosticModeHelp;
 
   /// No description provided for @recentNotifications.
@@ -1843,6 +1843,72 @@ abstract class AppLocalizations {
   /// In ro, this message translates to:
   /// **'Venituri și cheltuieli'**
   String get incomeVsExpenses;
+
+  /// No description provided for @syncErrUntrusted.
+  ///
+  /// In ro, this message translates to:
+  /// **'Un dispozitiv din rețea răspunde în locul PC-ului, dar nu poate dovedi că este PC-ul asociat. Datele nu au fost trimise. Scanează din nou codul QR de pe PC.'**
+  String get syncErrUntrusted;
+
+  /// No description provided for @diagnosticModeUntil.
+  ///
+  /// In ro, this message translates to:
+  /// **'Pornit până la {time}.'**
+  String diagnosticModeUntil(Object time);
+
+  /// No description provided for @syncErrPairingClosed.
+  ///
+  /// In ro, this message translates to:
+  /// **'PC-ul nu acceptă acum telefoane noi. Pe PC deschide Setări → Arată codul QR și încearcă din nou.'**
+  String get syncErrPairingClosed;
+
+  /// No description provided for @syncErrDeviceRevoked.
+  ///
+  /// In ro, this message translates to:
+  /// **'PC-ul nu mai recunoaște acest telefon. Pe PC deschide Arată codul QR, apoi pe telefon scanează-l din nou.'**
+  String get syncErrDeviceRevoked;
+
+  /// No description provided for @pairedDevices.
+  ///
+  /// In ro, this message translates to:
+  /// **'Telefoane asociate'**
+  String get pairedDevices;
+
+  /// No description provided for @noPairedDevices.
+  ///
+  /// In ro, this message translates to:
+  /// **'Niciun telefon asociat încă.'**
+  String get noPairedDevices;
+
+  /// No description provided for @removeDevice.
+  ///
+  /// In ro, this message translates to:
+  /// **'Elimină telefonul'**
+  String get removeDevice;
+
+  /// No description provided for @pairingWindowHelp.
+  ///
+  /// In ro, this message translates to:
+  /// **'Un telefon nou se poate asocia doar cât timp codul QR e afișat aici (cel mult 10 minute).'**
+  String get pairingWindowHelp;
+
+  /// No description provided for @deviceAdded.
+  ///
+  /// In ro, this message translates to:
+  /// **'asociat: {time}'**
+  String deviceAdded(Object time);
+
+  /// No description provided for @notifTextNotSaved.
+  ///
+  /// In ro, this message translates to:
+  /// **'(nu e plată: textul nu se păstrează)'**
+  String get notifTextNotSaved;
+
+  /// No description provided for @updateWrongSigner.
+  ///
+  /// In ro, this message translates to:
+  /// **'Actualizarea nu e semnată de același autor ca aplicația instalată, așa că nu a fost instalată.'**
+  String get updateWrongSigner;
 }
 
 class _AppLocalizationsDelegate

@@ -7,7 +7,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/import/notification_bridge.dart';
 import '../features/import/notification_parser.dart';
 import '../l10n/l10n.dart';
+import 'db/database.dart';
 import 'providers.dart';
+
+/// Cât timp rămâne pornit modul diagnostic (notificări de la orice aplicație).
+const diagnosticModeDuration = Duration(minutes: 30);
+
+/// Momentul până la care e pornit modul diagnostic, sau null dacă e oprit.
+Future<DateTime?> diagnosticModeUntil(AppDatabase db) async {
+  final ms = int.tryParse(await db.getValue('notif_capture_all_until') ?? '');
+  if (ms == null) return null;
+  final until = DateTime.fromMillisecondsSinceEpoch(ms);
+  return until.isAfter(DateTime.now()) ? until : null;
+}
+
+Future<void> setDiagnosticMode(AppDatabase db, bool on) async {
+  // Cheia veche ('1' = pornit fără limită de timp) nu mai e folosită.
+  await db.setValue('notif_capture_all', null);
+  await db.setValue('notif_capture_all_until',
+      on ? '${DateTime.now().add(diagnosticModeDuration).millisecondsSinceEpoch}' : null);
+}
 
 /// Pe telefon: golește coada de notificări și sincronizează cu PC-ul la
 /// pornire, la revenirea în aplicație și la fiecare 5 minute.
@@ -39,8 +58,8 @@ class BackgroundServices with WidgetsBindingObserver {
     final packages = raw == null
         ? defaultNotificationPackages
         : [for (final p in jsonDecode(raw) as List) p as String];
-    final captureAll = await db.getValue('notif_capture_all') == '1';
-    await NotificationBridge.configure(packages, captureAll: captureAll);
+    await NotificationBridge.configure(packages,
+        captureAllUntil: await diagnosticModeUntil(db));
   }
 
   @override
@@ -61,6 +80,11 @@ class BackgroundServices with WidgetsBindingObserver {
       }
     } catch (e) {
       debugPrint('Eroare la citirea notificărilor: $e');
+    }
+    try {
+      await container.read(dbProvider).pruneRawNotifications();
+    } catch (e) {
+      debugPrint('Eroare la curățarea jurnalului de notificări: $e');
     }
     await syncNow(silent: !manual);
     return added;

@@ -325,7 +325,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get diagnosticModeHelp =>
-      'Сохраняет уведомления от любых приложений, чтобы узнать имя пакета банка. Потом выключите его.';
+      'Сохраняет уведомления от любых приложений, чтобы узнать имя пакета банка. Выключается сам через 30 минут; нераспознанные уведомления удаляются через 7 дней.';
 
   @override
   String get recentNotifications => 'Последние полученные уведомления';
@@ -1086,4 +1086,46 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get incomeVsExpenses => 'Доходы и расходы';
+
+  @override
+  String get syncErrUntrusted =>
+      'В сети отвечает устройство, которое не может подтвердить, что это связанный ПК. Данные не отправлены. Отсканируйте QR-код с ПК заново.';
+
+  @override
+  String diagnosticModeUntil(Object time) {
+    return 'Включён до $time.';
+  }
+
+  @override
+  String get syncErrPairingClosed =>
+      'ПК сейчас не принимает новые телефоны. На ПК откройте Настройки → Показать QR-код и попробуйте снова.';
+
+  @override
+  String get syncErrDeviceRevoked =>
+      'ПК больше не узнаёт этот телефон. На ПК откройте «Показать QR-код», затем отсканируйте его телефоном.';
+
+  @override
+  String get pairedDevices => 'Привязанные телефоны';
+
+  @override
+  String get noPairedDevices => 'Пока нет привязанных телефонов.';
+
+  @override
+  String get removeDevice => 'Отвязать телефон';
+
+  @override
+  String get pairingWindowHelp =>
+      'Новый телефон можно привязать только пока здесь показан QR-код (не дольше 10 минут).';
+
+  @override
+  String deviceAdded(Object time) {
+    return 'привязан: $time';
+  }
+
+  @override
+  String get notifTextNotSaved => '(не платёж: текст не сохраняется)';
+
+  @override
+  String get updateWrongSigner =>
+      'Обновление подписано не тем же автором, что и установленное приложение, поэтому не установлено.';
 }

@@ -34,6 +34,13 @@ Codul: `lib/features/update/`, `UpdateInstaller.kt`.
   arată „Setare restricționată”: Setări → Aplicații → Finanțe → ⋮ → „Permite setările
   restricționate”, apoi din nou Permite. După ce dai accesul, aplicația preia și
   notificările maib deja afișate.
+  **Ce se salvează:** doar notificările aplicațiilor urmărite (Google Wallet, maib), nu
+  toate. Codurile de unică folosință (OTP, 3-D Secure, parole) nu se salvează deloc. Din
+  notificările care nu sunt plăți rămâne în jurnal doar o amprentă (pentru dubluri), fără
+  text. Jurnalul stă doar pe telefon: cele nerecunoscute se șterg după 7 zile, restul după
+  90.
+- Pe **Panou**, plăcile Cheltuieli / Venituri / Transferuri se pot apăsa: deschid lista
+  tranzacțiilor de acel tip pentru luna aleasă. Pe telefon, gestul Înapoi duce la Panou.
 - **Venituri:** Salariu, Transferuri primite (P2P, MIA) și alte venituri (cashback).
   Mutările între conturile tale (A2A) nu sunt nici venit, nici cheltuială; banii trimiși
   altor persoane apar separat. Panoul arată „Din venituri” (cât s-a cheltuit, cât s-a
@@ -70,15 +77,40 @@ flutter run --release
 sau `flutter build apk --release` și instalezi `build/app/outputs/flutter-apk/app-release.apk`.
 
 ## Primii pași
-1. **PC:** pornește aplicația. La prima pornire Windows Firewall întreabă: bifează **Rețele private**.
+1. **PC:** pornește aplicația. Instalatorul a pus deja regula de firewall (doar rețele private).
+   Dacă totuși Windows Firewall întreabă, bifează doar **Rețele private**.
 2. **PC → Setări → Importă extras maib (PDF)**. Extrasul îl descarci din aplicația maib.
 3. **Telefon → Setări → Sincronizare → Scanează codul QR** afișat pe PC (Setări → Arată codul QR).
 4. **Telefon → Setări → Notificări → Acordă acces**. Fă o plată de test și verifică în
    „Ultimele notificări” că a fost recunoscută. Dacă un format nu e recunoscut, pornește
-   „Mod diagnostic” și trimite-mi textul notificării.
+   „Mod diagnostic” (se oprește singur după 30 de minute) și trimite-mi textul notificării.
 5. Opțional: **Setări → Sfaturi AI → Adaugă cheie** (cheie API de pe console.anthropic.com).
 
-Baza de date: `%APPDATA%\md.finante\finante_app\finante.sqlite` (calea exactă apare în Setări).
+Baza de date: `%APPDATA%\Finante\Finante\finante.sqlite` (calea exactă apare în Setări).
+
+## Securitate
+- **Sincronizarea telefon ↔ PC e criptată (HTTPS), iar dispozitivele se verifică reciproc la
+  fiecare sincronizare.** La prima pornire PC-ul își face un certificat propriu, iar codul
+  QR conține amprenta lui: telefonul vorbește doar cu PC-ul care are acel certificat. La
+  asocierea manuală (adresă + cod), PC-ul dovedește că știe codul înainte ca telefonul să
+  trimită ceva. Telefonul își face la asociere o cheie proprie; înainte de fiecare
+  sincronizare PC-ul îi dă o provocare nouă, iar telefonul o semnează. Doar atunci primește
+  acces la date, pentru 10 minute.
+- **Un telefon nou se poate asocia doar cât timp codul QR e afișat pe PC** (cel mult 10
+  minute). În Setări pe PC apare lista „Telefoane asociate”, de unde poți elimina un
+  telefon. **Cod nou** deconectează toate telefoanele.
+- Telefonul notează modificările în ora PC-ului, deci un ceas greșit nu decide ce
+  modificare rămâne.
+- Serverul de pe PC răspunde doar adreselor din rețeaua locală. Instalatorul adaugă o
+  regulă în Windows Firewall: portul 8787 e deschis doar în rețelele private, pentru
+  rețeaua locală, și blocat în rețelele publice (Windows cere o singură dată acordul de
+  administrator; actualizările nu îl mai cer).
+- **După actualizarea de la o versiune mai veche de 1.3.0:** pe telefon scanează din nou
+  codul QR de pe PC (sincronizarea veche, necriptată, nu mai e acceptată).
+- Actualizarea din aplicație instalează doar un fișier semnat de același autor ca aplicația
+  instalată (Android: același pachet și aceeași cheie; Windows: același certificat).
+- Acțiunile din CI sunt fixate pe commit-uri exacte; `ci.yml` verifică fiecare ramură și PR
+  cu chei de unică folosință, fără să publice nimic.
 
 ## Structură (pe funcții, ușor de extins)
 ```

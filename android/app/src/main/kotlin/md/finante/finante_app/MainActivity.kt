@@ -23,8 +23,8 @@ class MainActivity : FlutterActivity() {
                     "configure" -> {
                         val packages = call.argument<List<String>>("packages")
                             ?: BankNotificationListener.defaultPackages
-                        val captureAll = call.argument<Boolean>("captureAll") ?: false
-                        BankNotificationListener.configure(applicationContext, packages, captureAll)
+                        val until = call.argument<Number>("captureAllUntil")?.toLong() ?: 0L
+                        BankNotificationListener.configure(applicationContext, packages, until)
                         result.success(null)
                     }
                     "drainPending" -> result.success(BankNotificationListener.drain(applicationContext))

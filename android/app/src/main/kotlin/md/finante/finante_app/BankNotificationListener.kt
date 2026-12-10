@@ -47,6 +47,9 @@ class BankNotificationListener : NotificationListenerService() {
             val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
                 ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString() ?: ""
             if (title.isBlank() && text.isBlank()) return
+            // Coduri de unică folosință (OTP, 3-D Secure, autentificare) nu se
+            // salvează niciodată, nici măcar în coadă.
+            if (isSecretCode("$title\n$text")) return
 
             val item = JSONObject()
                 .put("package", pkg)
@@ -66,20 +69,40 @@ class BankNotificationListener : NotificationListenerService() {
 
         val defaultPackages = listOf(
             "com.google.android.apps.walletnfcrel",
-            "com.google.android.gms",
             "md.maib",
         )
 
-        fun configure(ctx: Context, packages: List<String>, captureAll: Boolean) {
+        // Același filtru ca `isSecretCode` din notification_parser.dart.
+        private val codeWords = Regex(
+            "(?<![\\p{L}])(cod(ul)?|code|otp|parol[aă]|password|pin|3-?d ?secure|код|кода|пароль)(?![\\p{L}])",
+            RegexOption.IGNORE_CASE,
+        )
+        // 4–8 cifre care nu sunt sumă („145 MDL”), nici capăt de card („***1234”).
+        private val codeNumber = Regex(
+            "(?<![\\d.,*•])\\d{4,8}(?!\\d|[.,]\\d)(?!\\s*(mdl|lei|l\\b|usd|eur|ron|rub|uah|\\$|€))",
+            RegexOption.IGNORE_CASE,
+        )
+
+        /** Notificare cu un cod de unică folosință (cuvânt-cheie + 4–8 cifre). */
+        fun isSecretCode(s: String): Boolean = codeWords.containsMatchIn(s) && codeNumber.containsMatchIn(s)
+
+        /**
+         * [captureAllUntil]: diagnostic mode (notifications from every app) stays
+         * on only until this moment (epoch ms); 0 = off. The deadline is checked
+         * here, in the service, so the mode ends on time even if the app is
+         * never opened again.
+         */
+        fun configure(ctx: Context, packages: List<String>, captureAllUntil: Long) {
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString("packages", JSONArray(packages).toString())
-                .putBoolean("captureAll", captureAll)
+                .remove("captureAll") // old boolean flag, had no time limit
+                .putLong("captureAllUntil", captureAllUntil)
                 .apply()
         }
 
         private fun isTracked(ctx: Context, pkg: String): Boolean {
             val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            if (prefs.getBoolean("captureAll", false)) return true
+            if (System.currentTimeMillis() < prefs.getLong("captureAllUntil", 0L)) return true
             val raw = prefs.getString("packages", null)
             val list = if (raw == null) defaultPackages else {
                 val arr = JSONArray(raw)

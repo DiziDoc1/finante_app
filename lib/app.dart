@@ -61,7 +61,14 @@ class HomeShell extends ConsumerWidget {
     ];
     final body = IndexedStack(index: index, children: pages);
 
-    return LayoutBuilder(builder: (context, c) {
+    // Pe telefon, gestul/butonul Înapoi duce întâi la Panou; doar de pe Panou
+    // închide aplicația.
+    return PopScope(
+      canPop: index == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) go(0);
+      },
+      child: LayoutBuilder(builder: (context, c) {
       if (c.maxWidth >= 800) {
         return Scaffold(
           body: Row(children: [
@@ -96,6 +103,7 @@ class HomeShell extends ConsumerWidget {
           ],
         ),
       );
-    });
+      }),
+    );
   }
 }

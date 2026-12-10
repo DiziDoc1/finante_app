@@ -138,6 +138,12 @@ class UpdateService {
 
 enum InstallStart { started, needsPermission }
 
+/// The downloaded installer is not signed by the same author as this app.
+class WrongSignerException implements Exception {
+  @override
+  String toString() => 'WrongSignerException';
+}
+
 const _channel = MethodChannel('md.finante/update');
 
 /// Hands the downloaded installer to the system.
@@ -149,9 +155,13 @@ const _channel = MethodChannel('md.finante/update');
 Future<InstallStart> startInstall(File installer) async {
   if (Platform.isAndroid) {
     final r = await _channel.invokeMethod<String>('installApk', {'path': installer.path});
+    if (r == 'wrongSigner') throw WrongSignerException();
     return r == 'needsPermission' ? InstallStart.needsPermission : InstallStart.started;
   }
   if (Platform.isWindows) {
+    if (!await sameWindowsSigner(installer.path, Platform.resolvedExecutable)) {
+      throw WrongSignerException();
+    }
     await Process.start(
       installer.path,
       ['/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS', '/relaunch=1'],
@@ -161,6 +171,20 @@ Future<InstallStart> startInstall(File installer) async {
     exit(0);
   }
   throw UnsupportedError('Updates are not supported on this platform');
+}
+
+/// True when [newFile] carries the same Authenticode certificate (thumbprint)
+/// as [currentExe] and its signature is intact. An unsigned build never
+/// updates itself.
+Future<bool> sameWindowsSigner(String newFile, String currentExe) async {
+  String q(String s) => "'${s.replaceAll("'", "''")}'";
+  final script = '\$a = Get-AuthenticodeSignature -LiteralPath ${q(newFile)}; '
+      '\$b = Get-AuthenticodeSignature -LiteralPath ${q(currentExe)}; '
+      'if (\$a.SignerCertificate -and \$b.SignerCertificate -and '
+      "\$a.Status -ne 'HashMismatch' -and \$a.Status -ne 'NotSigned' -and "
+      '\$a.SignerCertificate.Thumbprint -eq \$b.SignerCertificate.Thumbprint) { "same" } else { "different" }';
+  final r = await Process.run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script]);
+  return r.exitCode == 0 && '${r.stdout}'.trim() == 'same';
 }
 
 /// Automatic checks only make sense for builds made by the release workflow.

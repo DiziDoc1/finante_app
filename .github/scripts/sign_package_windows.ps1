@@ -72,16 +72,36 @@ if (-not $target -or [IO.Path]::GetFullPath($target) -ne [IO.Path]::GetFullPath(
 }
 Write-Host "OK installed: $exe ; shortcut: $($lnk.Name)"
 
+# The installer's firewall task: allow on private networks (local subnet only),
+# block on public/domain networks, both bound to the installed exe.
+$fw = @(Get-NetFirewallRule -DisplayName 'Finante - sincronizare telefon' -ErrorAction SilentlyContinue)
+$allow = $fw | Where-Object { $_.Action -eq 'Allow' -and $_.Profile -eq 'Private' }
+$block = $fw | Where-Object { $_.Action -eq 'Block' }
+if (-not $allow -or -not $block) { throw "Firewall rules missing: found $($fw.Count)" }
+foreach ($r in $fw) {
+  $prog = ($r | Get-NetFirewallApplicationFilter).Program
+  if ([IO.Path]::GetFullPath($prog) -ne [IO.Path]::GetFullPath($exe)) { throw "Firewall rule for '$prog', expected '$exe'" }
+}
+if (($allow | Get-NetFirewallAddressFilter).RemoteAddress -ne 'LocalSubnet') { throw 'Allow rule is not limited to the local subnet' }
+Write-Host "OK firewall: allow private/LocalSubnet, block $($block.Profile)"
+
 $app = Start-Process $exe -PassThru
 $healthy = $false
 for ($i = 0; $i -lt 30 -and -not $healthy; $i++) {
   Start-Sleep -Seconds 2
   if ($app.HasExited) { throw "App exited early with code $($app.ExitCode)" }
   try {
-    $r = Invoke-RestMethod -Uri 'http://127.0.0.1:8787/health' -TimeoutSec 3
-    if ($r.app -eq 'finante') { $healthy = $true }
+    # Self-signed certificate of the app; the phone pins it by fingerprint.
+    $r = Invoke-RestMethod -Uri 'https://127.0.0.1:8787/health' -TimeoutSec 3 -SkipCertificateCheck
+    if ($r.app -eq 'finante' -and $r.protocol -ge 2 -and $r.proof) { $healthy = $true }
   } catch { }
 }
-Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
-if (-not $healthy) { throw 'App started but its sync server never answered /health' }
-Write-Host 'OK app started and answered /health'
+try {
+  if (-not $healthy) { throw 'App started but its sync server never answered https /health' }
+  $plain = $false
+  try { Invoke-WebRequest -Uri 'http://127.0.0.1:8787/health' -TimeoutSec 3 | Out-Null; $plain = $true } catch { }
+  if ($plain) { throw 'Sync server still answers plain HTTP' }
+} finally {
+  Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+}
+Write-Host 'OK app started and answered https /health (plain HTTP refused)'
