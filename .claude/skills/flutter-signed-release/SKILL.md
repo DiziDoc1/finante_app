@@ -28,11 +28,15 @@ following hold. If one cannot be met, say so plainly before delivering.
 - Sign every `.exe`/`.dll` and the installer with `signtool` (SHA-256, RFC 3161
   timestamp). Verify with `signtool verify /pa` and
   `Get-AuthenticodeSignature` (status `Valid`, timestamp present).
-- Prefer a publicly trusted certificate (Azure Artifact/Trusted Signing, or an
-  OV/EV certificate) supplied via repository secrets. Without one, sign with a
-  stable self-signed certificate and tell the user honestly that Windows
-  SmartScreen shows "Windows protected your PC" once for the installer
-  ("More info" -> "Run anyway"); the installed app then opens normally.
+- Use a publicly trusted code-signing certificate (Azure Artifact/Trusted
+  Signing, Certum, Sectigo, DigiCert...) supplied via repository secrets
+  (`WINDOWS_PFX_B64`, `WINDOWS_PFX_PASSWORD`). Only that passes **Smart App
+  Control**: on PCs where it is On, unsigned or self-signed installers and
+  exes are blocked outright, with no "Run anyway". A self-signed certificate
+  is only a fallback for PCs without Smart App Control (SmartScreen then
+  warns once: "More info" -> "Run anyway"). Tell the user which case applies
+  before giving them a link. Never buy a certificate or enter payment or
+  identity data for the user, and never turn off Smart App Control for them.
 
 ## Both
 - App icon set for every platform (`flutter_launcher_icons`), product name and
