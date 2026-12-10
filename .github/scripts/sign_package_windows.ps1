@@ -62,8 +62,14 @@ $exe = Join-Path $env:LOCALAPPDATA 'Programs\Finante\finante_app.exe'
 if (-not (Test-Path $exe)) { throw "App not installed at $exe" }
 $lnk = Get-ChildItem ([Environment]::GetFolderPath('Desktop')) -Filter 'Finan*.lnk' | Select-Object -First 1
 if (-not $lnk) { throw 'Desktop shortcut missing' }
-$target = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk.FullName).TargetPath
-if ($target -ne $exe) { throw "Shortcut points to '$target'" }
+# The shortcut is named "Finanțe.lnk"; WScript.Shell maps the path to the ANSI
+# code page (no "ț" on the runner) and reads an empty shortcut, so use the
+# Unicode Shell.Application API instead.
+$shell = New-Object -ComObject Shell.Application
+$target = $shell.NameSpace($lnk.DirectoryName).ParseName($lnk.Name).GetLink.Path
+if (-not $target -or [IO.Path]::GetFullPath($target) -ne [IO.Path]::GetFullPath($exe)) {
+  throw "Shortcut '$($lnk.Name)' points to '$target', expected '$exe'"
+}
 Write-Host "OK installed: $exe ; shortcut: $($lnk.Name)"
 
 $app = Start-Process $exe -PassThru
