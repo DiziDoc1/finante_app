@@ -104,3 +104,4 @@ void main() {
     expect(defaultNotificationPackages, isNot(contains('com.google.android.gms')));
   });
 }
+

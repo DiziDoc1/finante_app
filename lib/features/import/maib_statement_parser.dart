@@ -321,7 +321,7 @@ class MaibStatementParser {
     final card = section == 'card'
         ? cardLast4
         : RegExp(r'\*{2,}(\d{4})').firstMatch(description)?.group(1);
-    final merchant = merchantForStatement(description);
+    final merchant = merchantForStatement(description, amount: sign * accAmount);
     final result = <StatementTxn>[
       StatementTxn(
         date: date,
@@ -407,8 +407,9 @@ class MaibStatementParser {
   }
 }
 
-/// Numele afișat pentru o operațiune din extras.
-String merchantForStatement(String description) {
+/// Numele afișat pentru o operațiune din extras. [amount] (semnat) deosebește
+/// retragerea de numerar de depunerea la bancomat.
+String merchantForStatement(String description, {double amount = -1}) {
   final t = matchForm(description);
   if (RegExp(r'\bSALARI').hasMatch(t)) return 'Salariu';
   if (t.startsWith('A2A DE')) return 'Transfer între conturile tale';
@@ -422,7 +423,9 @@ String merchantForStatement(String description) {
   if (RegExp(r'^ACHITARE (CREDIT|DOBANDA|DOB|PENALITATE)').hasMatch(t)) {
     return 'Credit maib';
   }
-  if (t.startsWith('ATM ')) return 'Retragere numerar ATM';
+  if (t.startsWith('ATM ')) {
+    return amount > 0 ? 'Depunere numerar ATM' : 'Retragere numerar ATM';
+  }
   return normalizeMerchant(description);
 }
 

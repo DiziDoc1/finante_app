@@ -72,7 +72,12 @@ class Categorizer {
     };
     for (final rule in _rules) {
       for (final t in texts) {
-        if (rule.matches(t)) return rule.categoryId;
+        if (rule.matches(t)) {
+          // Numerar depus la bancomat: banii tăi, mutați în cont (transfer),
+          // nu o cheltuială negativă.
+          if (rule.categoryId == Cat.cash && amount > 0) return Cat.transfer;
+          return rule.categoryId;
+        }
       }
     }
     return amount > 0 ? Cat.income : Cat.other;

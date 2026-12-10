@@ -72,7 +72,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -86,8 +86,26 @@ class AppDatabase extends _$AppDatabase {
           if (from < 2) await upgradeDefaultsToV2();
           // v3: textul notificărilor nerecunoscute nu se mai păstrează.
           if (from < 3) await redactIgnoredNotifications();
+          // v4: depunerile de numerar la bancomat sunt transferuri.
+          if (from < 4) await fixAtmDeposits();
         },
       );
+
+  /// Depunerile de numerar la bancomat (rânduri „ATM …” cu sumă pozitivă)
+  /// fuseseră numite „Retragere numerar ATM” și puse la Numerar (cheltuieli).
+  Future<void> fixAtmDeposits() async {
+    final rows = await (select(transactions)
+          ..where((t) =>
+              t.merchant.equals('Retragere numerar ATM') &
+              t.amount.isBiggerThanValue(0)))
+        .get();
+    for (final t in rows) {
+      await saveTransaction(t.toCompanion(false).copyWith(
+            merchant: const Value('Depunere numerar ATM'),
+          ));
+    }
+    await recategorizeAll();
+  }
 
   /// Șterge textul notificărilor nerecunoscute deja salvate (inclusiv cele din
   /// modul diagnostic), păstrând doar amprenta pentru dubluri.
