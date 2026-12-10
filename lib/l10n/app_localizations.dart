@@ -682,7 +682,7 @@ abstract class AppLocalizations {
   /// No description provided for @diagnosticModeHelp.
   ///
   /// In ro, this message translates to:
-  /// **'Salvează notificările de la orice aplicație, ca să afli numele pachetului băncii. Oprește-l după aceea.'**
+  /// **'Salvează notificările de la orice aplicație, ca să afli numele pachetului băncii. Se oprește singur după 30 de minute; notificările nerecunoscute se șterg după 7 zile.'**
   String get diagnosticModeHelp;
 
   /// No description provided for @recentNotifications.
@@ -1591,6 +1591,24 @@ abstract class AppLocalizations {
   /// In ro, this message translates to:
   /// **'Eroare server ({code}): {body}'**
   String syncErrServer(Object body, Object code);
+
+  /// No description provided for @syncErrUntrusted.
+  ///
+  /// In ro, this message translates to:
+  /// **'Un dispozitiv din rețea răspunde în locul PC-ului, dar nu poate dovedi că este PC-ul asociat. Datele nu au fost trimise. Scanează din nou codul QR de pe PC.'**
+  String get syncErrUntrusted;
+
+  /// No description provided for @syncClockSkew.
+  ///
+  /// In ro, this message translates to:
+  /// **'Ceasul telefonului diferă de cel al PC-ului cu {minutes} min. Corectează ora pe dispozitivul greșit, altfel unele modificări se pot pierde.'**
+  String syncClockSkew(Object minutes);
+
+  /// No description provided for @diagnosticModeUntil.
+  ///
+  /// In ro, this message translates to:
+  /// **'Pornit până la {time}.'**
+  String diagnosticModeUntil(Object time);
 
   /// No description provided for @syncing.
   ///

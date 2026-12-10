@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:shelf/shelf.dart';
@@ -7,37 +8,60 @@ import 'package:shelf/shelf_io.dart' as io;
 import 'package:shelf_router/shelf_router.dart';
 
 import '../db/database.dart';
+import 'sync_security.dart';
 
 const syncPort = 8787;
-const syncProtocolVersion = 1;
+
+/// 2 = HTTPS cu certificatul PC-ului verificat după amprentă (1 = HTTP simplu).
+const syncProtocolVersion = 2;
+
+/// Cel mai mare pachet acceptat la `/sync/push`.
+const maxPushBytes = 64 * 1024 * 1024;
 
 /// Datele din codul QR afișat pe PC.
 class PairingInfo {
   final List<String> hosts;
   final int port;
   final String token;
-  const PairingInfo(this.hosts, this.port, this.token);
 
-  String encode() => jsonEncode({'app': 'finante', 'h': hosts, 'p': port, 't': token});
+  /// Amprenta SHA-256 a certificatului PC-ului. Lipsește la asocierea manuală
+  /// și la asocierile făcute de versiunile vechi; telefonul o află atunci la
+  /// prima conexiune, verificând dovada [pairingProof].
+  final String? fingerprint;
+
+  const PairingInfo(this.hosts, this.port, this.token, {this.fingerprint});
+
+  PairingInfo withFingerprint(String fp) =>
+      PairingInfo(hosts, port, token, fingerprint: fp);
+
+  String encode() => jsonEncode({
+        'app': 'finante',
+        'h': hosts,
+        'p': port,
+        't': token,
+        if (fingerprint != null) 'f': fingerprint,
+      });
 
   static PairingInfo? decode(String raw) {
     try {
       final j = jsonDecode(raw) as Map<String, dynamic>;
       if (j['app'] != 'finante') return null;
       return PairingInfo(
-          [for (final h in j['h'] as List) h as String], j['p'] as int, j['t'] as String);
+          [for (final h in j['h'] as List) h as String], j['p'] as int, j['t'] as String,
+          fingerprint: j['f'] as String?);
     } catch (_) {
       return null;
     }
   }
 }
 
-/// Server HTTP mic care rulează în aplicația de pe PC. Telefonul îi trimite
+/// Server HTTPS mic care rulează în aplicația de pe PC. Telefonul îi trimite
 /// modificările lui (push) și primește modificările de pe PC (pull).
 class SyncServer {
   final AppDatabase db;
   HttpServer? _server;
   String? _token;
+  Future<ServerIdentity>? _identity;
   DateTime? lastSyncAt;
   String? lastClient;
 
@@ -66,8 +90,23 @@ class SyncServer {
     return base64Url.encode(List<int>.generate(24, (_) => r.nextInt(256))).replaceAll('=', '');
   }
 
-  Future<PairingInfo> pairingInfo() async =>
-      PairingInfo(await localAddresses(), port, await token());
+  /// Certificatul TLS al PC-ului; se generează la prima pornire. Apelurile
+  /// simultane (serverul și ecranul cu codul QR) primesc același certificat.
+  Future<ServerIdentity> identity() => _identity ??= _loadIdentity();
+
+  Future<ServerIdentity> _loadIdentity() async {
+    final cert = await db.getValue('sync_tls_cert');
+    final key = await db.getValue('sync_tls_key');
+    if (cert != null && key != null) return ServerIdentity(cert, key);
+    final id = await Isolate.run(ServerIdentity.generate);
+    await db.setValue('sync_tls_cert', id.certPem);
+    await db.setValue('sync_tls_key', id.keyPem);
+    return id;
+  }
+
+  Future<PairingInfo> pairingInfo() async => PairingInfo(
+      await localAddresses(), port, await token(),
+      fingerprint: (await identity()).fingerprint);
 
   /// Adresele IPv4 din rețeaua locală (Wi-Fi / Ethernet).
   static Future<List<String>> localAddresses() async {
@@ -94,17 +133,23 @@ class SyncServer {
     if (_server != null) return;
     await db.initStamp();
     await token();
+    final id = await identity();
     final router = Router()
-      ..get('/health', (Request r) => _json({
+      ..get('/health', (Request r) async => _json({
             'app': 'finante',
             'protocol': syncProtocolVersion,
             'serverTime': DateTime.now().millisecondsSinceEpoch,
+            'proof': pairingProof(await token(), id.fingerprint),
           }))
       ..post('/sync/push', _push)
       ..get('/sync/pull', _pull);
 
-    final handler = const Pipeline().addMiddleware(_auth()).addHandler(router.call);
-    _server = await io.serve(handler, InternetAddress.anyIPv4, syncPort, shared: true);
+    final handler = const Pipeline()
+        .addMiddleware(_localNetworkOnly())
+        .addMiddleware(_auth())
+        .addHandler(router.call);
+    _server = await io.serve(handler, InternetAddress.anyIPv4, syncPort,
+        securityContext: id.securityContext(), shared: true);
   }
 
   Future<void> stop() async {
@@ -112,16 +157,27 @@ class SyncServer {
     _server = null;
   }
 
+  Middleware _localNetworkOnly() => (inner) => (req) {
+        final info = req.context['shelf.io.connection_info'] as HttpConnectionInfo?;
+        if (info == null || !isLocalNetworkAddress(info.remoteAddress)) {
+          return Response.forbidden('local network only');
+        }
+        return inner(req);
+      };
+
   Middleware _auth() => (inner) => (req) async {
         if (req.url.path == 'health') return inner(req);
         final h = req.headers['authorization'] ?? '';
-        if (h != 'Bearer ${await token()}') {
+        if (!constantTimeEquals(h, 'Bearer ${await token()}')) {
           return Response(401, body: 'token invalid');
         }
         return inner(req);
       };
 
   Future<Response> _push(Request req) async {
+    if ((req.contentLength ?? 0) > maxPushBytes) {
+      return Response(413, body: 'too large');
+    }
     final body = jsonDecode(await req.readAsString()) as Map<String, dynamic>;
     final bundle = SyncBundle.fromJson(body);
     final applied = await db.applyRemote(bundle);

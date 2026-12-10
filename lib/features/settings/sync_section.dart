@@ -8,6 +8,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../core/background.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
+import '../../core/sync/sync_client.dart';
 import '../../core/sync/sync_server.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/common.dart';
@@ -163,7 +164,14 @@ class _PhoneSyncSectionState extends ConsumerState<PhoneSyncSection> {
   Future<void> _pair(PairingInfo info) async {
     final client = ref.read(syncClientProvider);
     await client.savePairing(info);
-    final host = await client.findServer(info);
+    String? host;
+    try {
+      host = await client.findServer(info);
+    } on SyncException catch (e) {
+      await _load();
+      if (mounted) showSnack(context, '$e', error: true);
+      return;
+    }
     await _load();
     if (!mounted) return;
     if (host == null) {

@@ -366,6 +366,23 @@ class AppDatabase extends _$AppDatabase {
   Future<int> logNotification(RawNotificationsCompanion n) =>
       into(rawNotifications).insert(n);
 
+  /// Jurnalul de notificări nu crește la nesfârșit: cele nerecunoscute
+  /// (inclusiv cele de la alte aplicații, salvate în modul diagnostic) se
+  /// șterg după [ignoredFor], toate celelalte după [keepFor].
+  Future<int> pruneRawNotifications({
+    Duration ignoredFor = const Duration(days: 7),
+    Duration keepFor = const Duration(days: 90),
+    DateTime? now,
+  }) {
+    final t = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    return (delete(rawNotifications)
+          ..where((n) =>
+              (n.status.equals('ignored') &
+                  n.postedAt.isSmallerThanValue(t - ignoredFor.inMilliseconds)) |
+              n.postedAt.isSmallerThanValue(t - keepFor.inMilliseconds)))
+        .go();
+  }
+
   Future<bool> notificationSeen(String pkg, int postedAt, String body) async {
     final r = await (select(rawNotifications)
           ..where((n) =>

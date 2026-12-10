@@ -325,7 +325,7 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get diagnosticModeHelp =>
-      'Salvează notificările de la orice aplicație, ca să afli numele pachetului băncii. Oprește-l după aceea.';
+      'Salvează notificările de la orice aplicație, ca să afli numele pachetului băncii. Se oprește singur după 30 de minute; notificările nerecunoscute se șterg după 7 zile.';
 
   @override
   String get recentNotifications => 'Ultimele notificări primite';
@@ -927,6 +927,20 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String syncErrServer(Object body, Object code) {
     return 'Eroare server ($code): $body';
+  }
+
+  @override
+  String get syncErrUntrusted =>
+      'Un dispozitiv din rețea răspunde în locul PC-ului, dar nu poate dovedi că este PC-ul asociat. Datele nu au fost trimise. Scanează din nou codul QR de pe PC.';
+
+  @override
+  String syncClockSkew(Object minutes) {
+    return 'Ceasul telefonului diferă de cel al PC-ului cu $minutes min. Corectează ora pe dispozitivul greșit, altfel unele modificări se pot pierde.';
+  }
+
+  @override
+  String diagnosticModeUntil(Object time) {
+    return 'Pornit până la $time.';
   }
 
   @override

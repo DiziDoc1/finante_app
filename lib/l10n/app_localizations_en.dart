@@ -326,7 +326,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get diagnosticModeHelp =>
-      'Saves notifications from any app so you can find the bank\'s package name. Turn it off afterwards.';
+      'Saves notifications from any app so you can find the bank\'s package name. Turns itself off after 30 minutes; unrecognized notifications are deleted after 7 days.';
 
   @override
   String get recentNotifications => 'Latest received notifications';
@@ -926,6 +926,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String syncErrServer(Object body, Object code) {
     return 'Server error ($code): $body';
+  }
+
+  @override
+  String get syncErrUntrusted =>
+      'A device on the network answered for the PC but could not prove it is the paired PC. Nothing was sent. Scan the QR code on the PC again.';
+
+  @override
+  String syncClockSkew(Object minutes) {
+    return 'The phone\'s clock differs from the PC\'s by $minutes min. Fix the time on the wrong device, or some changes may be lost.';
+  }
+
+  @override
+  String diagnosticModeUntil(Object time) {
+    return 'On until $time.';
   }
 
   @override

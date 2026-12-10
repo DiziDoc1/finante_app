@@ -55,16 +55,23 @@ class BankNotificationListener : NotificationListenerService() {
             "md.maib",
         )
 
-        fun configure(ctx: Context, packages: List<String>, captureAll: Boolean) {
+        /**
+         * [captureAllUntil]: diagnostic mode (notifications from every app) stays
+         * on only until this moment (epoch ms); 0 = off. The deadline is checked
+         * here, in the service, so the mode ends on time even if the app is
+         * never opened again.
+         */
+        fun configure(ctx: Context, packages: List<String>, captureAllUntil: Long) {
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString("packages", JSONArray(packages).toString())
-                .putBoolean("captureAll", captureAll)
+                .remove("captureAll") // old boolean flag, had no time limit
+                .putLong("captureAllUntil", captureAllUntil)
                 .apply()
         }
 
         private fun isTracked(ctx: Context, pkg: String): Boolean {
             val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            if (prefs.getBoolean("captureAll", false)) return true
+            if (System.currentTimeMillis() < prefs.getLong("captureAllUntil", 0L)) return true
             val raw = prefs.getString("packages", null)
             val list = if (raw == null) defaultPackages else {
                 val arr = JSONArray(raw)

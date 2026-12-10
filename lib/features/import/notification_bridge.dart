@@ -31,14 +31,16 @@ class NotificationBridge {
     await _channel.invokeMethod('openPermissionSettings');
   }
 
-  /// Pachetele urmărite (potrivire după prefix). [captureAll] = diagnostic:
-  /// salvează notificările de la orice aplicație (ca să afli numele
-  /// pachetului băncii).
-  static Future<void> configure(List<String> packages, {bool captureAll = false}) async {
+  /// Pachetele urmărite (potrivire după prefix). [captureAllUntil] =
+  /// diagnostic: până la acest moment se salvează notificările de la orice
+  /// aplicație (ca să afli numele pachetului băncii). Serviciul nativ verifică
+  /// singur termenul, deci modul se oprește chiar dacă aplicația nu mai e
+  /// deschisă.
+  static Future<void> configure(List<String> packages, {DateTime? captureAllUntil}) async {
     if (!supported) return;
     await _channel.invokeMethod('configure', {
       'packages': packages,
-      'captureAll': captureAll,
+      'captureAllUntil': captureAllUntil?.millisecondsSinceEpoch ?? 0,
     });
   }
 

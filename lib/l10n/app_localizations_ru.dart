@@ -325,7 +325,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get diagnosticModeHelp =>
-      'Сохраняет уведомления от любых приложений, чтобы узнать имя пакета банка. Потом выключите его.';
+      'Сохраняет уведомления от любых приложений, чтобы узнать имя пакета банка. Выключается сам через 30 минут; нераспознанные уведомления удаляются через 7 дней.';
 
   @override
   String get recentNotifications => 'Последние полученные уведомления';
@@ -928,6 +928,20 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String syncErrServer(Object body, Object code) {
     return 'Ошибка сервера ($code): $body';
+  }
+
+  @override
+  String get syncErrUntrusted =>
+      'В сети отвечает устройство, которое не может подтвердить, что это связанный ПК. Данные не отправлены. Отсканируйте QR-код с ПК заново.';
+
+  @override
+  String syncClockSkew(Object minutes) {
+    return 'Часы телефона расходятся с часами ПК на $minutes мин. Исправьте время на устройстве с неверными часами, иначе часть изменений может потеряться.';
+  }
+
+  @override
+  String diagnosticModeUntil(Object time) {
+    return 'Включён до $time.';
   }
 
   @override
