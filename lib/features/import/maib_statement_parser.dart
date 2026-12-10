@@ -36,7 +36,13 @@ class StatementTxn {
   final String section;
   final String? cardLast4;
 
+  /// Al câtelea rând identic (dată, sumă, descriere, sold) din același
+  /// extras: două transferuri reale de câte 200 lei în aceeași zi nu sunt
+  /// dubluri.
+  final int occurrence;
+
   const StatementTxn({
+    this.occurrence = 1,
     required this.date,
     required this.processedAt,
     required this.description,
@@ -61,9 +67,25 @@ class StatementTxn {
       originalCurrency,
       matchForm(description),
       balanceAfter?.toStringAsFixed(2) ?? '',
+      // Doar de la al doilea rând identic, ca amprentele vechi să rămână la fel.
+      if (occurrence > 1) '#$occurrence',
     ].join('|');
     return sha1.convert(utf8.encode(key)).toString();
   }
+
+  StatementTxn withOccurrence(int n) => StatementTxn(
+        occurrence: n,
+        date: date,
+        processedAt: processedAt,
+        description: description,
+        merchant: merchant,
+        amount: amount,
+        originalAmount: originalAmount,
+        originalCurrency: originalCurrency,
+        balanceAfter: balanceAfter,
+        section: section,
+        cardLast4: cardLast4,
+      );
 
   @override
   String toString() =>
@@ -231,13 +253,21 @@ class MaibStatementParser {
       throw StatementFormatException(
           'Nu am găsit nicio tranzacție în extras.');
     }
+    // Rândurile identice din același extras sunt tranzacții diferite: le
+    // numerotăm, ca importul să nu le ia drept dubluri.
+    final seen = <String, int>{};
+    final numbered = <StatementTxn>[];
+    for (final t in out) {
+      final n = seen[t.hash] = (seen[t.hash] ?? 0) + 1;
+      numbered.add(n == 1 ? t : t.withOccurrence(n));
+    }
     return ParsedStatement(
       bank: 'maib',
       accountNumber: account,
       accountCurrency: currency,
       periodStart: pStart,
       periodEnd: pEnd,
-      transactions: out,
+      transactions: numbered,
       warnings: warnings,
     );
   }

@@ -70,6 +70,23 @@ void main() {
       expect(out, closeTo(4000 + 1000 + 330 + 200, 0.001));
     });
 
+    test('rândurile identice din același extras nu sunt dubluri', () {
+      final twin = buildFakeMaibStatement(accountRows: const [
+        FakeRow('2026-11-05', '2026-11-05', ['A2A de iesire pe cont 22500000001'], '-200.00', 'MDL',
+            out: '200.00', balance: '1 000.00'),
+        FakeRow('2026-11-05', '2026-11-05', ['P2P de intrare pe cardul', '539702***1234'], '200.00', 'MDL',
+            inn: '200.00', balance: '1 200.00'),
+        FakeRow('2026-11-05', '2026-11-05', ['A2A de iesire pe cont 22500000001'], '-200.00', 'MDL',
+            out: '200.00', balance: '1 000.00'),
+      ], cardRows: const []);
+      final rows = MaibStatementParser().parse(extractPdfWords(twin)).transactions;
+      expect(rows, hasLength(3));
+      expect(rows.map((t) => t.hash).toSet(), hasLength(3));
+      // Același extras citit din nou dă aceleași amprente (reimport fără dubluri).
+      final again = MaibStatementParser().parse(extractPdfWords(twin)).transactions;
+      expect(again.map((t) => t.hash).toList(), rows.map((t) => t.hash).toList());
+    });
+
     test('categorii', () {
       final byCat = <String, double>{};
       for (final t in st.transactions) {

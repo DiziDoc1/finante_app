@@ -27,7 +27,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e, {required this.isServer});
 
   /// Deschide baza de date în folderul de date al aplicației
-  /// (Windows: %APPDATA%\md.finante\finante_app\finante.sqlite).
+  /// (Windows: %APPDATA%\Finante\Finante\finante.sqlite, după CompanyName/ProductName din Runner.rc).
   factory AppDatabase.open({required bool isServer}) => AppDatabase(
         driftDatabase(
           name: 'finante',
