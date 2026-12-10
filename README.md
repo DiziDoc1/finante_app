@@ -6,6 +6,8 @@ de sincronizare. **Telefonul (Android)** citește notificările de plată (Googl
 
 ## Descărcare (fără instalare de Flutter)
 - **Telefon:** https://github.com/DiziDoc1/finante_app/releases/latest/download/Finante.apk
+  (Play Protect blochează instalarea din browser: vezi
+  [Android: „Aplicație blocată…”](#android-aplicație-blocată-pentru-protecția-dispozitivului))
 - **PC (Windows):** https://github.com/DiziDoc1/finante_app/releases/latest/download/Finante-Setup.exe
   (instalează aplicația și pune iconița „Finanțe” pe Desktop)
 
@@ -108,6 +110,24 @@ Recunoașterea textului (bonuri) și scanarea codului QR (asociere) vin din **Go
 Services**, nu sunt incluse în APK: telefonul le descarcă o dată, imediat după instalare (e
 nevoie de internet și de Google Play Services). APK-ul conține doar arhitecturile ARM ale
 telefoanelor (fără x86_64, folosit de emulatoare).
+
+## Android: „Aplicație blocată pentru protecția dispozitivului”
+Google Play Protect („protecție îmbunătățită împotriva fraudei”) blochează instalarea din
+**browser, mesagerie sau manager de fișiere** a aplicațiilor care cer acces la notificări,
+SMS sau accesibilitate. Finanțe citește notificările băncii, deci APK-ul descărcat din
+browser e blocat, iar butonul OK nu are opțiunea „Instalează oricum”. Semnătura sau alte
+setări ale APK-ului nu schimbă asta. Variante:
+
+1. **De pe PC, prin cablu USB (merge acum):** pe telefon pornește *Opțiuni dezvoltator →
+   Depanare USB*, conectează-l la PC și rulează `Instaleaza-telefon.bat` (folosește `adb`;
+   dacă lipsește, îl descarcă de la Google). Instalarea prin adb nu trece prin această
+   verificare. Actualizările ulterioare le instalează aplicația însăși (butonul
+   Actualizează), nu browserul; dacă Play Protect le blochează și pe acestea, repetă pasul 1.
+2. **Google Play, test intern (soluția de durată):** cont Google Play Console (taxă unică),
+   aplicația pe pista „Internal testing”, până la 100 de testeri invitați prin e-mail.
+   Instalarea din Play nu e blocată, iar din 2027 Google cere oricum dezvoltator verificat
+   pentru aplicațiile instalate pe telefoanele certificate.
+3. Oprirea Play Protect pe telefon nu e recomandată: lasă telefonul fără protecție.
 
 ## Windows: Smart App Control și SmartScreen
 Instalatorul e semnat cu un certificat autosemnat. Pe un PC cu **Smart App Control**
