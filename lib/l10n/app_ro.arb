@@ -316,5 +316,16 @@
   "noTableHeader": "Nu am găsit capul de tabel pe pagina {page}.",
   "@noTableHeader": {"placeholders": {"page": {}}},
   "rowSkipped": "Rând ignorat ({row}): {error}",
-  "@rowSkipped": {"placeholders": {"error": {}, "row": {}}}
+  "@rowSkipped": {"placeholders": {"error": {}, "row": {}}},
+  "receiptScan": "Fotografiază bonul",
+  "receiptScanHint": "Plată cash: suma, magazinul și data se completează singure",
+  "receiptFromGallery": "Alege o poză cu bonul din galerie",
+  "receiptReading": "Se citește bonul…",
+  "receiptError": "Nu am putut citi poza: {error}",
+  "@receiptError": {"placeholders": {"error": {}}},
+  "receiptNothingFound": "Nu am găsit text pe poză. Încearcă din nou, cu bonul drept și bine luminat.",
+  "receiptNoTotal": "Nu am găsit suma: complet-o manual și verifică restul câmpurilor.",
+  "receiptCheck": "Verifică datele citite de pe bon, apoi apasă Salvează.",
+  "receiptNote": "Produse: {items}",
+  "@receiptNote": {"placeholders": {"items": {}}}
 }

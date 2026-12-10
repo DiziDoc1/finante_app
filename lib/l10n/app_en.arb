@@ -253,5 +253,14 @@
   "pdfNoText": "The PDF contains no text.",
   "notMaibStatement": "The file does not look like a maib account statement.",
   "noTableHeader": "Table header not found on page {page}.",
-  "rowSkipped": "Row skipped ({row}): {error}"
+  "rowSkipped": "Row skipped ({row}): {error}",
+  "receiptScan": "Photograph the receipt",
+  "receiptScanHint": "Cash payment: the amount, store and date fill in automatically",
+  "receiptFromGallery": "Choose a receipt photo from the gallery",
+  "receiptReading": "Reading the receipt…",
+  "receiptError": "Could not read the photo: {error}",
+  "receiptNothingFound": "No text found in the photo. Try again with the receipt straight and well lit.",
+  "receiptNoTotal": "The amount was not found: enter it manually and check the other fields.",
+  "receiptCheck": "Check the data read from the receipt, then tap Save.",
+  "receiptNote": "Items: {items}"
 }

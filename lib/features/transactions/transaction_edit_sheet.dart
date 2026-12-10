@@ -10,22 +10,35 @@ import '../../l10n/l10n.dart';
 import '../../ui/common.dart';
 import '../categories/defaults.dart';
 
+/// Valori de pornire pentru o tranzacție nouă (ex. citite de pe un bon).
+class TxnDraft {
+  final String? merchant;
+  final double? amount;
+  final DateTime? date;
+  final String? note;
+  final String? categoryId;
+  const TxnDraft({this.merchant, this.amount, this.date, this.note, this.categoryId});
+}
+
 /// Deschide editorul pentru o tranzacție existentă sau una nouă (txn == null).
-Future<void> showTransactionEditor(BuildContext context, WidgetRef ref, Txn? txn) {
+/// Pentru una nouă, [draft] precompletează câmpurile.
+Future<void> showTransactionEditor(BuildContext context, WidgetRef ref, Txn? txn,
+    {TxnDraft? draft}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (_) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: _Editor(txn: txn),
+      child: _Editor(txn: txn, draft: draft),
     ),
   );
 }
 
 class _Editor extends ConsumerStatefulWidget {
   final Txn? txn;
-  const _Editor({required this.txn});
+  final TxnDraft? draft;
+  const _Editor({required this.txn, this.draft});
 
   @override
   ConsumerState<_Editor> createState() => _EditorState();
@@ -46,11 +59,13 @@ class _EditorState extends ConsumerState<_Editor> {
   void initState() {
     super.initState();
     final t = widget.txn;
-    _merchant = TextEditingController(text: t?.merchant ?? '');
-    _amount = TextEditingController(text: t == null ? '' : t.amount.abs().toStringAsFixed(2));
-    _note = TextEditingController(text: t?.note ?? '');
-    _categoryId = t?.categoryId ?? Cat.other;
-    _date = t?.date ?? DateTime.now();
+    final d = t == null ? widget.draft : null;
+    _merchant = TextEditingController(text: t?.merchant ?? d?.merchant ?? '');
+    final amount = t?.amount.abs() ?? d?.amount?.abs();
+    _amount = TextEditingController(text: amount == null ? '' : amount.toStringAsFixed(2));
+    _note = TextEditingController(text: t?.note ?? d?.note ?? '');
+    _categoryId = t?.categoryId ?? d?.categoryId ?? Cat.other;
+    _date = t?.date ?? d?.date ?? DateTime.now();
     _expense = (t?.amount ?? -1) <= 0;
   }
 

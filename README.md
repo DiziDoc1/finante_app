@@ -22,6 +22,10 @@ modificare (`.github/workflows/release.yml`).
 - Ecrane: panou (grafic plăcintă, top comercianți), statistici pe luni, bugete.
 - Sfaturi de economisire (reguli locale) și, opțional, un plan făcut de Claude AI
   (se trimit doar totaluri, nu tranzacții sau IBAN).
+- **Bon fiscal (telefon):** Tranzacții → Adaugă → Fotografiază bonul. Textul se citește pe
+  telefon (ML Kit, fără internet). Magazinul, suma, data și produsele se completează în
+  editor: le verifici și apeși Salvează. Merge și cu o poză din galerie. Pe PC plățile cash
+  se adaugă manual.
 - **Limbi:** română, rusă, engleză (Setări → Limbă). Alegerea se salvează în baza de date.
 - Ecranele arată câte o lună. Dacă luna curentă nu are încă tranzacții, aplicația
   deschide ultima lună cu date. După import trece direct pe luna extrasului.
@@ -68,6 +72,15 @@ android/.../BankNotificationListener.kt   ascultătorul de notificări
 O funcție nouă = un folder nou în `lib/features/`, plus un tab în `lib/app.dart`.
 Tabelele noi se adaugă în `tables.dart` (cu `SyncColumns`), cu `schemaVersion` mărit
 și o migrare în `database.dart`.
+
+## Iconița aplicației
+Sursa e `assets/icon/app_icon.png` (plus `app_icon_foreground.png` pentru iconița adaptivă
+Android). După ce schimbi imaginea, rulezi:
+```
+dart run flutter_launcher_icons
+```
+Comanda regenerează `android/app/src/main/res/mipmap-*` și `windows/runner/resources/app_icon.ico`.
+Pe PC, iconița de pe Desktop se actualizează după ce rulezi din nou `Instaleaza.bat`.
 
 ## Traduceri
 Textele interfeței sunt în `lib/l10n/app_*.arb`. Un text nou se adaugă în toate cele trei

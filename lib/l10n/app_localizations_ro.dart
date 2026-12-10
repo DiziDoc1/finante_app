@@ -958,4 +958,39 @@ class AppLocalizationsRo extends AppLocalizations {
   String rowSkipped(Object error, Object row) {
     return 'Rând ignorat ($row): $error';
   }
+
+  @override
+  String get receiptScan => 'Fotografiază bonul';
+
+  @override
+  String get receiptScanHint =>
+      'Plată cash: suma, magazinul și data se completează singure';
+
+  @override
+  String get receiptFromGallery => 'Alege o poză cu bonul din galerie';
+
+  @override
+  String get receiptReading => 'Se citește bonul…';
+
+  @override
+  String receiptError(Object error) {
+    return 'Nu am putut citi poza: $error';
+  }
+
+  @override
+  String get receiptNothingFound =>
+      'Nu am găsit text pe poză. Încearcă din nou, cu bonul drept și bine luminat.';
+
+  @override
+  String get receiptNoTotal =>
+      'Nu am găsit suma: complet-o manual și verifică restul câmpurilor.';
+
+  @override
+  String get receiptCheck =>
+      'Verifică datele citite de pe bon, apoi apasă Salvează.';
+
+  @override
+  String receiptNote(Object items) {
+    return 'Produse: $items';
+  }
 }

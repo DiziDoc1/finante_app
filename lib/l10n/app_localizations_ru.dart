@@ -958,4 +958,38 @@ class AppLocalizationsRu extends AppLocalizations {
   String rowSkipped(Object error, Object row) {
     return 'Строка пропущена ($row): $error';
   }
+
+  @override
+  String get receiptScan => 'Сфотографировать чек';
+
+  @override
+  String get receiptScanHint =>
+      'Оплата наличными: сумма, магазин и дата заполнятся сами';
+
+  @override
+  String get receiptFromGallery => 'Выбрать фото чека из галереи';
+
+  @override
+  String get receiptReading => 'Чтение чека…';
+
+  @override
+  String receiptError(Object error) {
+    return 'Не удалось прочитать фото: $error';
+  }
+
+  @override
+  String get receiptNothingFound =>
+      'На фото не найден текст. Попробуйте снова: чек ровно и при хорошем освещении.';
+
+  @override
+  String get receiptNoTotal =>
+      'Сумма не найдена: введите её вручную и проверьте остальные поля.';
+
+  @override
+  String get receiptCheck => 'Проверьте данные с чека и нажмите «Сохранить».';
+
+  @override
+  String receiptNote(Object items) {
+    return 'Товары: $items';
+  }
 }

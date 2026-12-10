@@ -1633,6 +1633,60 @@ abstract class AppLocalizations {
   /// In ro, this message translates to:
   /// **'Rând ignorat ({row}): {error}'**
   String rowSkipped(Object error, Object row);
+
+  /// No description provided for @receiptScan.
+  ///
+  /// In ro, this message translates to:
+  /// **'Fotografiază bonul'**
+  String get receiptScan;
+
+  /// No description provided for @receiptScanHint.
+  ///
+  /// In ro, this message translates to:
+  /// **'Plată cash: suma, magazinul și data se completează singure'**
+  String get receiptScanHint;
+
+  /// No description provided for @receiptFromGallery.
+  ///
+  /// In ro, this message translates to:
+  /// **'Alege o poză cu bonul din galerie'**
+  String get receiptFromGallery;
+
+  /// No description provided for @receiptReading.
+  ///
+  /// In ro, this message translates to:
+  /// **'Se citește bonul…'**
+  String get receiptReading;
+
+  /// No description provided for @receiptError.
+  ///
+  /// In ro, this message translates to:
+  /// **'Nu am putut citi poza: {error}'**
+  String receiptError(Object error);
+
+  /// No description provided for @receiptNothingFound.
+  ///
+  /// In ro, this message translates to:
+  /// **'Nu am găsit text pe poză. Încearcă din nou, cu bonul drept și bine luminat.'**
+  String get receiptNothingFound;
+
+  /// No description provided for @receiptNoTotal.
+  ///
+  /// In ro, this message translates to:
+  /// **'Nu am găsit suma: complet-o manual și verifică restul câmpurilor.'**
+  String get receiptNoTotal;
+
+  /// No description provided for @receiptCheck.
+  ///
+  /// In ro, this message translates to:
+  /// **'Verifică datele citite de pe bon, apoi apasă Salvează.'**
+  String get receiptCheck;
+
+  /// No description provided for @receiptNote.
+  ///
+  /// In ro, this message translates to:
+  /// **'Produse: {items}'**
+  String receiptNote(Object items);
 }
 
 class _AppLocalizationsDelegate

@@ -957,4 +957,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String rowSkipped(Object error, Object row) {
     return 'Row skipped ($row): $error';
   }
+
+  @override
+  String get receiptScan => 'Photograph the receipt';
+
+  @override
+  String get receiptScanHint =>
+      'Cash payment: the amount, store and date fill in automatically';
+
+  @override
+  String get receiptFromGallery => 'Choose a receipt photo from the gallery';
+
+  @override
+  String get receiptReading => 'Reading the receipt…';
+
+  @override
+  String receiptError(Object error) {
+    return 'Could not read the photo: $error';
+  }
+
+  @override
+  String get receiptNothingFound =>
+      'No text found in the photo. Try again with the receipt straight and well lit.';
+
+  @override
+  String get receiptNoTotal =>
+      'The amount was not found: enter it manually and check the other fields.';
+
+  @override
+  String get receiptCheck =>
+      'Check the data read from the receipt, then tap Save.';
+
+  @override
+  String receiptNote(Object items) {
+    return 'Items: $items';
+  }
 }

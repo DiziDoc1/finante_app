@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart' show ImageSource;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/db/database.dart';
@@ -9,6 +10,7 @@ import '../../l10n/l10n.dart';
 import '../categories/defaults.dart';
 import '../../ui/common.dart';
 import '../import/import_actions.dart';
+import '../import/receipt_scanner.dart';
 import '../stats/stats_service.dart';
 import 'transaction_edit_sheet.dart';
 
@@ -203,6 +205,25 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               pickAndImportStatement(context, ref);
             },
           ),
+          if (receiptScanSupported) ...[
+            ListTile(
+              leading: const Icon(Icons.photo_camera),
+              title: Text(tr.receiptScan),
+              subtitle: Text(tr.receiptScanHint),
+              onTap: () {
+                Navigator.pop(ctx);
+                scanReceipt(context, ref);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: Text(tr.receiptFromGallery),
+              onTap: () {
+                Navigator.pop(ctx);
+                scanReceipt(context, ref, source: ImageSource.gallery);
+              },
+            ),
+          ],
           ListTile(
             leading: const Icon(Icons.edit_note),
             title: Text(tr.addManually),
