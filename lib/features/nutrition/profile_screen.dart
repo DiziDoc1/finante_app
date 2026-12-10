@@ -142,7 +142,7 @@ class _NutritionProfileScreenState extends ConsumerState<NutritionProfileScreen>
               SegmentedButton<double>(
                 segments: [
                   for (final p in paces)
-                    ButtonSegment(value: p, label: Text(p == 0 ? tr.paceKeep : '${fmtNum(p)} kg')),
+                    ButtonSegment(value: p, label: Text(p == 0 ? tr.paceKeep : '${p.toString().replaceAll('.', ',')} kg')),
                 ],
                 selected: {_pace},
                 onSelectionChanged: (s) => setState(() => _pace = s.first),
