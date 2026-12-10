@@ -172,25 +172,17 @@ class SyncServer {
       await localAddresses(), port, await token(),
       fingerprint: (await identity()).fingerprint);
 
-  /// Adresele IPv4 din rețeaua locală (Wi-Fi / Ethernet).
+  /// Adresele IPv4 din rețeaua locală (Wi-Fi / Ethernet), puse în codul QR.
   static Future<List<String>> localAddresses() async {
-    final out = <String>[];
     try {
       final ifs = await NetworkInterface.list(type: InternetAddressType.IPv4);
-      for (final i in ifs) {
-        final name = i.name.toLowerCase();
-        if (name.contains('vethernet') || name.contains('virtual') || name.contains('vmware') ||
-            name.contains('vbox') || name.contains('wsl') || name.contains('docker')) {
-          continue;
-        }
-        for (final a in i.addresses) {
-          if (!a.isLoopback && !a.isLinkLocal) out.add(a.address);
-        }
-      }
-    } catch (_) {}
-    // Adresele de tip 192.168.x.x sunt cel mai probabil Wi-Fi-ul de acasă.
-    out.sort((a, b) => (b.startsWith('192.168.') ? 1 : 0) - (a.startsWith('192.168.') ? 1 : 0));
-    return out;
+      return pickLanAddresses([
+        for (final i in ifs)
+          for (final a in i.addresses) (i.name, a)
+      ]);
+    } catch (_) {
+      return [];
+    }
   }
 
   Future<void> start() async {
@@ -331,4 +323,24 @@ class SyncServer {
 
   static Response _json(Object o) => Response.ok(jsonEncode(o),
       headers: {'content-type': 'application/json; charset=utf-8'});
+}
+
+/// Alege adresele la care telefonul poate găsi PC-ul: doar adrese private
+/// (rețeaua de acasă). Un adaptor Hyper-V „extern” (ex. „vEthernet (WAN)”)
+/// poartă adresa reală a PC-ului, deci contează. Rețelele interne pentru mașini
+/// virtuale și containere (Default Switch, WSL, Docker, VMware, VirtualBox) vin
+/// la final, doar ca rezervă. 192.168.x.x (Wi-Fi-ul de acasă, de obicei) primele.
+List<String> pickLanAddresses(List<(String, InternetAddress)> addresses) {
+  const internal = ['default switch', 'wsl', 'docker', 'vmware', 'virtualbox', 'vbox'];
+  final lan = <String>[];
+  final fallback = <String>[];
+  for (final (name, a) in addresses) {
+    if (a.type != InternetAddressType.IPv4 || a.isLoopback || a.isLinkLocal) continue;
+    if (!isLocalNetworkAddress(a)) continue;
+    final n = name.toLowerCase();
+    (internal.any(n.contains) ? fallback : lan).add(a.address);
+  }
+  int rank(String ip) => ip.startsWith('192.168.') ? 0 : (ip.startsWith('10.') ? 1 : 2);
+  lan.sort((a, b) => rank(a) - rank(b));
+  return [...lan, ...fallback];
 }

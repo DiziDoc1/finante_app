@@ -98,4 +98,20 @@ void main() {
     expect(left.map((n) => '${n.packageName}/${n.status}'),
         unorderedEquals(['org.telegram.messenger/ignored', 'md.maib/parsed']));
   });
+
+  test('adresele din codul QR: adaptorul Hyper-V extern contează, rețelele interne la final', () {
+    InternetAddress ip(String a) => InternetAddress(a);
+    expect(
+        pickLanAddresses([
+          ('vEthernet (Default Switch)', ip('172.20.16.1')),
+          ('vEthernet (WAN)', ip('192.168.0.200')),
+          ('vEthernet (WSL (Hyper-V firewall))', ip('172.28.80.1')),
+          ('Cloudflare WARP', ip('100.96.0.2')),
+          ('Ethernet 2', ip('10.0.0.7')),
+          ('Loopback Pseudo-Interface 1', ip('127.0.0.1')),
+          ('Wi-Fi', ip('169.254.3.4')),
+          ('Public', ip('8.8.8.8')),
+        ]),
+        ['192.168.0.200', '10.0.0.7', '172.20.16.1', '172.28.80.1']);
+  });
 }

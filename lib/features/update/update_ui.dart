@@ -24,16 +24,16 @@ class UpdateNotifier extends Notifier<UpdateState> {
   @override
   UpdateState build() => const UpdateState();
 
-  /// Verifică GitHub. Erorile se arată doar la verificarea pornită manual.
-  Future<void> check({bool manual = false}) async {
+  /// Verifică GitHub. O eroare (ex. depozit privat fără token) rămâne
+  /// afișată în Setări → Actualizări, ca să nu pară „ultima versiune”.
+  Future<void> check() async {
     if (state.checking || state.progress != null) return;
     state = UpdateState(available: state.available, checking: true, lastCheck: state.lastCheck);
     try {
       final r = await ref.read(updateServiceProvider).check();
       state = UpdateState(available: r, lastCheck: DateTime.now());
     } catch (e) {
-      state = UpdateState(
-          available: state.available, lastCheck: DateTime.now(), error: manual ? '$e' : null);
+      state = UpdateState(available: state.available, lastCheck: DateTime.now(), error: '$e');
     }
   }
 
@@ -161,7 +161,7 @@ class _UpdateSectionState extends ConsumerState<UpdateSection> {
         Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
           if (selfUpdateSupported)
             FilledButton.tonalIcon(
-              onPressed: s.checking ? null : () => ref.read(updateProvider.notifier).check(manual: true),
+              onPressed: s.checking ? null : () => ref.read(updateProvider.notifier).check(),
               icon: s.checking
                   ? const SizedBox(
                       width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
@@ -214,7 +214,7 @@ class _UpdateSectionState extends ConsumerState<UpdateSection> {
                 if (v != null && v.trim().isNotEmpty) {
                   await ref.read(updateServiceProvider).setToken(v);
                   await _load();
-                  await ref.read(updateProvider.notifier).check(manual: true);
+                  await ref.read(updateProvider.notifier).check();
                 }
               },
               child: Text(_hasToken ? tr.change : tr.add),

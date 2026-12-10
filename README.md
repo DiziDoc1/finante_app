@@ -59,7 +59,7 @@ sau `flutter build apk --release` și instalezi `build/app/outputs/flutter-apk/a
    „Mod diagnostic” și trimite-mi textul notificării.
 5. Opțional: **Setări → Sfaturi AI → Adaugă cheie** (cheie API de pe console.anthropic.com).
 
-Baza de date: `%APPDATA%\md.finante\finante_app\finante.sqlite` (calea exactă apare în Setări).
+Baza de date: `%APPDATA%\Finante\Finante\finante.sqlite` (calea exactă apare în Setări → Despre).
 
 ## Securitate
 - **Sincronizarea telefon ↔ PC e criptată (HTTPS), iar dispozitivele se verifică reciproc la
