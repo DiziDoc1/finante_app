@@ -15,6 +15,7 @@ import 'features/stats/stats_screen.dart';
 import 'features/transactions/transactions_screen.dart';
 import 'features/update/update_ui.dart';
 import 'l10n/l10n.dart';
+import 'ui/motion.dart';
 
 class FinanteApp extends ConsumerWidget {
   const FinanteApp({super.key});
@@ -26,6 +27,10 @@ class FinanteApp extends ConsumerWidget {
           colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF00897B), brightness: b),
           useMaterial3: true,
           cardTheme: const CardThemeData(elevation: 0.5),
+          pageTransitionsTheme: const PageTransitionsTheme(builders: {
+            TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+            TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+          }),
         );
     return MaterialApp(
       onGenerateTitle: (_) => tr.appTitle,
@@ -65,11 +70,30 @@ class HomeShell extends ConsumerWidget {
           ref.read(appModuleProvider.notifier).open(null);
         }
       },
-      child: switch (module) {
-        'finance' => const FinanceShell(),
-        'nutrition' => const NutritionShell(),
-        _ => const HubScreen(),
-      },
+      // Modulul „iese” din cartea apăsată: zoom + estompare.
+      child: AnimatedSwitcher(
+        duration: motionDuration(context, Motion.medium),
+        switchInCurve: Motion.enter,
+        switchOutCurve: Motion.exit,
+        transitionBuilder: (child, anim) {
+          final incoming = child.key == ValueKey(module);
+          final scale = incoming
+              ? Tween(begin: module == null ? 1.04 : 0.94, end: 1.0)
+              : Tween(begin: module == null ? 0.94 : 1.04, end: 1.0);
+          return FadeTransition(
+            opacity: anim,
+            child: ScaleTransition(scale: scale.animate(anim), child: child),
+          );
+        },
+        child: KeyedSubtree(
+          key: ValueKey(module),
+          child: switch (module) {
+            'finance' => const FinanceShell(),
+            'nutrition' => const NutritionShell(),
+            _ => const HubScreen(),
+          },
+        ),
+      ),
     );
   }
 }
@@ -151,14 +175,18 @@ class ModuleShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final body = IndexedStack(index: index, children: pages);
+    final body = FadeIndexedStack(index: index, children: pages);
+    void select(int i) {
+      if (i != index) selectionHaptic();
+      onSelect(i);
+    }
     return LayoutBuilder(builder: (context, c) {
       if (c.maxWidth >= 800) {
         return Scaffold(
           body: Row(children: [
             NavigationRail(
               selectedIndex: index,
-              onDestinationSelected: onSelect,
+              onDestinationSelected: select,
               labelType: NavigationRailLabelType.all,
               leading: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
@@ -179,7 +207,7 @@ class ModuleShell extends StatelessWidget {
         body: body,
         bottomNavigationBar: NavigationBar(
           selectedIndex: index,
-          onDestinationSelected: onSelect,
+          onDestinationSelected: select,
           destinations: [
             for (final d in destinations)
               NavigationDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),

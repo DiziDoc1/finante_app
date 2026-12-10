@@ -6,6 +6,7 @@ import '../core/format.dart';
 import '../core/providers.dart';
 import '../features/categories/defaults.dart';
 import '../l10n/l10n.dart';
+import 'motion.dart';
 
 const categoryIcons = <String, IconData>{
   'sport': Icons.fitness_center,
@@ -97,7 +98,10 @@ class MonthSelector extends ConsumerWidget {
       children: [
         IconButton(
           tooltip: tr.prevMonth,
-          onPressed: ctrl.previous,
+          onPressed: () {
+            selectionHaptic();
+            ctrl.previous();
+          },
           icon: const Icon(Icons.chevron_left),
         ),
         InkWell(
@@ -105,12 +109,22 @@ class MonthSelector extends ConsumerWidget {
           onTap: () => ctrl.set(now),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Text(monthYear(month), style: Theme.of(context).textTheme.titleMedium),
+            child: DirectionalSwitcher(
+              switchKey: month,
+              direction: ctrl.direction,
+              offset: 0.4,
+              child: Text(monthYear(month), style: Theme.of(context).textTheme.titleMedium),
+            ),
           ),
         ),
         IconButton(
           tooltip: tr.nextMonth,
-          onPressed: isCurrent ? null : ctrl.next,
+          onPressed: isCurrent
+              ? null
+              : () {
+                  selectionHaptic();
+                  ctrl.next();
+                },
           icon: const Icon(Icons.chevron_right),
         ),
       ],
@@ -225,4 +239,36 @@ class HomeButton extends ConsumerWidget {
         icon: const Icon(Icons.apps),
         onPressed: () => ref.read(appModuleProvider.notifier).open(null),
       );
+}
+
+/// Conținutul unei luni: alunecă la schimbarea lunii, iar un gest orizontal
+/// (ca în calendarul iPhone) trece la luna anterioară / următoare.
+class MonthContent extends ConsumerWidget {
+  final Widget child;
+  final bool swipe;
+  const MonthContent({super.key, required this.child, this.swipe = true});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final month = ref.watch(selectedMonthProvider);
+    final ctrl = ref.read(selectedMonthProvider.notifier);
+    final content = DirectionalSwitcher(switchKey: month, direction: ctrl.direction, child: child);
+    if (!swipe) return content;
+    final now = DateTime.now();
+    final isCurrent = month.year == now.year && month.month == now.month;
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragEnd: (d) {
+        final v = d.primaryVelocity ?? 0;
+        if (v > 300) {
+          selectionHaptic();
+          ctrl.previous();
+        } else if (v < -300 && !isCurrent) {
+          selectionHaptic();
+          ctrl.next();
+        }
+      },
+      child: content,
+    );
+  }
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -74,8 +75,9 @@ Future<void> runUpdate(BuildContext context, AppRelease update) async {
       ),
     ),
   );
+  File? file;
   try {
-    final file = await UpdateService().download(update, onProgress: (v) => progress.value = v);
+    file = await UpdateService().download(update, onProgress: (v) => progress.value = v);
     navigator.pop();
     final r = await startInstall(file);
     messenger.showSnackBar(SnackBar(
@@ -84,6 +86,30 @@ Future<void> runUpdate(BuildContext context, AppRelease update) async {
     ));
   } catch (e) {
     if (navigator.canPop()) navigator.pop();
+    final downloaded = file;
+    if (e is WrongSignerException && Platform.isWindows && downloaded != null && context.mounted) {
+      // Versiunea instalată nu e semnată la fel (ex. o compilare locală de
+      // test): nu rulăm automat installerul, dar îl arătăm ca să-l poți rula.
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(tr.updateManualTitle),
+          content: Text(tr.updateManualBody),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: Text(tr.updateLater)),
+            FilledButton.icon(
+              onPressed: () {
+                Process.start('explorer.exe', ['/select,', downloaded.path]);
+                Navigator.pop(c);
+              },
+              icon: const Icon(Icons.folder_open),
+              label: Text(tr.updateShowInstaller),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     messenger.showSnackBar(SnackBar(
         content: Text(e is WrongSignerException ? tr.updateWrongSigner : tr.updateFailed('$e'))));
   } finally {

@@ -2587,6 +2587,24 @@ abstract class AppLocalizations {
   /// In ro, this message translates to:
   /// **'Rămas din venit: {amount}'**
   String hubLeftFromIncome(Object amount);
+
+  /// No description provided for @updateManualTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Instalează manual actualizarea'**
+  String get updateManualTitle;
+
+  /// No description provided for @updateManualBody.
+  ///
+  /// In ro, this message translates to:
+  /// **'Versiunea de pe acest PC nu e semnată la fel ca actualizarea (de exemplu, e o versiune de test), așa că nu o instalez automat. Installerul e descărcat: deschide folderul și rulează fișierul selectat. Dacă Windows îl blochează, descarcă-l de pe pagina de release.'**
+  String get updateManualBody;
+
+  /// No description provided for @updateShowInstaller.
+  ///
+  /// In ro, this message translates to:
+  /// **'Deschide folderul'**
+  String get updateShowInstaller;
 }
 
 class _AppLocalizationsDelegate

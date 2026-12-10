@@ -1543,4 +1543,14 @@ class AppLocalizationsRo extends AppLocalizations {
   String hubLeftFromIncome(Object amount) {
     return 'Rămas din venit: $amount';
   }
+
+  @override
+  String get updateManualTitle => 'Instalează manual actualizarea';
+
+  @override
+  String get updateManualBody =>
+      'Versiunea de pe acest PC nu e semnată la fel ca actualizarea (de exemplu, e o versiune de test), așa că nu o instalez automat. Installerul e descărcat: deschide folderul și rulează fișierul selectat. Dacă Windows îl blochează, descarcă-l de pe pagina de release.';
+
+  @override
+  String get updateShowInstaller => 'Deschide folderul';
 }

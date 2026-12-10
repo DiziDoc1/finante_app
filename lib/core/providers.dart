@@ -70,9 +70,18 @@ final homeTabProvider = NotifierProvider<HomeTab, int>(HomeTab.new);
 class SelectedMonth extends Notifier<DateTime> {
   @override
   DateTime build() => monthStart(DateTime.now());
-  void set(DateTime m) => state = monthStart(m);
-  void next() => state = nextMonth(state);
-  void previous() => state = prevMonth(state);
+
+  /// Sensul ultimei schimbări (+1 înainte, −1 înapoi), pentru animații.
+  int direction = 0;
+
+  void _go(DateTime m) {
+    direction = m.compareTo(state).sign;
+    state = m;
+  }
+
+  void set(DateTime m) => _go(monthStart(m));
+  void next() => _go(nextMonth(state));
+  void previous() => _go(prevMonth(state));
 }
 
 final selectedMonthProvider = NotifierProvider<SelectedMonth, DateTime>(SelectedMonth.new);

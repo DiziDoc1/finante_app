@@ -30,6 +30,13 @@ La pornire se deschide **panoul central (Acasă)** cu modulele **Finanțe** și
 **Alimentație**, fiecare cu un rezumat. Butonul din colțul stânga-sus sau gestul Înapoi
 (de pe prima filă) duce înapoi la Acasă.
 
+**Animații** (`lib/ui/motion.dart`, după principiile iOS): modulul se deschide cu zoom din
+carte, filele se schimbă cu estompare, luna/ziua alunecă în sensul schimbării (și se poate
+schimba cu un gest orizontal pe Panou și pe Azi), subcategoriile se desfac lin, graficele
+cresc la deschidere, sumele și caloriile „se derulează”, cartele se micșorează ușor la
+apăsare, cu vibrație scurtă pe telefon. Dacă în Android e pornit „Elimină animațiile”,
+aplicația nu animă nimic.
+
 ### Alimentație
 - **Profil:** sex, anul nașterii, înălțime, greutate actuală și dorită, activitate, ritm
   (0,25–0,75 kg/săpt.). Ținta zilnică: metabolism Mifflin–St Jeor × activitate minus

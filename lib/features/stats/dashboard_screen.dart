@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../l10n/l10n.dart';
 import '../categories/defaults.dart';
 import '../../ui/common.dart';
+import '../../ui/motion.dart';
 import '../import/import_actions.dart';
 import '../transactions/transactions_screen.dart';
 import 'stats_service.dart';
@@ -59,7 +60,7 @@ class DashboardScreen extends ConsumerWidget {
               !all.any((t) => !t.date.isBefore(month) && t.date.isBefore(nextMonth(month)));
           final latest = all.first.date; // lista e ordonată descrescător
 
-          return ListView(
+          return MonthContent(child: ListView(
             padding: const EdgeInsets.only(bottom: 24),
             children: [
               if (!isDesktop && sync.message != null)
@@ -152,7 +153,7 @@ class DashboardScreen extends ConsumerWidget {
                   ]),
                 ),
             ],
-          );
+          ));
         },
       ),
     );
@@ -173,9 +174,10 @@ class _SummaryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final diff = prev.spent > 0 ? (cur.spent - prev.spent) / prev.spent * 100 : null;
     final scheme = Theme.of(context).colorScheme;
-    Widget tile(String label, String value,
+    Widget tile(String label, double value,
             {required String kind, String? sub, Color? subColor, IconData? icon}) =>
         Expanded(
+          child: PressScale(
           child: Card(
             margin: const EdgeInsets.all(6),
             clipBehavior: Clip.antiAlias,
@@ -193,7 +195,9 @@ class _SummaryRow extends StatelessWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(value,
+                  child: AnimatedNumber(
+                      value: value,
+                      format: (v) => money(v, short: true),
                       style: Theme.of(context)
                           .textTheme
                           .titleLarge
@@ -206,6 +210,7 @@ class _SummaryRow extends StatelessWidget {
               ),
             ),
           ),
+          ),
         );
 
     return Padding(
@@ -213,7 +218,7 @@ class _SummaryRow extends StatelessWidget {
       child: Row(children: [
         tile(
           tr.expenses,
-          money(cur.spent, short: true),
+          cur.spent,
           icon: Icons.shopping_bag,
           kind: 'expense',
           sub: diff == null
@@ -222,13 +227,13 @@ class _SummaryRow extends StatelessWidget {
                   '${tr.comparedTo('${partial ? '1–${DateTime.now().day} ' : ''}${monthShort(prev.month)}')}',
           subColor: diff == null ? null : (diff > 0 ? scheme.error : Colors.green.shade600),
         ),
-        tile(tr.catIncome, money(cur.income, short: true),
+        tile(tr.catIncome, cur.income,
             icon: Icons.trending_up,
             kind: 'income',
             sub: cur.salary > 0
                 ? tr.salaryAmount(money(cur.salary, short: true))
                 : tr.incomeHint),
-        tile(tr.catTransfer, money(cur.transfersIn - cur.transfersOut, short: true),
+        tile(tr.catTransfer, cur.transfersIn - cur.transfersOut,
             icon: Icons.swap_horiz,
             kind: 'transfer',
             sub: '+${money(cur.transfersIn, short: true)} / '
@@ -373,37 +378,69 @@ class _CategoryBreakdownState extends State<_CategoryBreakdown> {
     final cats = widget.stats.categories;
     final roots = s.byRoot.entries.where((e) => e.value > 0).toList()
       ..sort((a, b) => b.value.compareTo(a.value));
+    final rootsTotal = roots.fold(0.0, (a, e) => a + e.value);
 
+    // Plăcinta „se desenează” în cerc: o felie transparentă ocupă la început
+    // tot cercul și se micșorează la zero.
     final chart = SizedBox(
       height: 200,
-      child: PieChart(PieChartData(
-        sectionsSpace: 2,
-        centerSpaceRadius: 50,
-        sections: [
-          for (final e in roots)
-            PieChartSectionData(
-              value: e.value,
-              color: Color(cats[e.key]?.color ?? 0xFF9E9E9E),
-              radius: _expanded == e.key ? 52 : 44,
-              title: e.value / s.spent >= 0.07
-                  ? '${(e.value / s.spent * 100).toStringAsFixed(0)}%'
-                  : '',
-              titleStyle: const TextStyle(
-                  color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
-            ),
-        ],
-      )),
+      child: ChartReveal(
+        dataKey: s.month,
+        builder: (context, t) => PieChart(
+          duration: t < 1 ? Duration.zero : motionDuration(context, Motion.medium),
+          curve: Motion.enter,
+          PieChartData(
+            sectionsSpace: 2,
+            centerSpaceRadius: 50,
+            startDegreeOffset: -90,
+            sections: [
+              for (final e in roots)
+                PieChartSectionData(
+                  value: e.value,
+                  color: Color(cats[e.key]?.color ?? 0xFF9E9E9E)
+                      .withValues(alpha: _expanded == null || _expanded == e.key ? 1 : 0.35),
+                  radius: _expanded == e.key ? 54 : 44,
+                  title: t > 0.9 && e.value / s.spent >= 0.07
+                      ? '${(e.value / s.spent * 100).toStringAsFixed(0)}%'
+                      : '',
+                  titleStyle: const TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                ),
+              if (t < 1)
+                PieChartSectionData(
+                  value: t < 0.001 ? rootsTotal * 1000 : rootsTotal * (1 - t) / t,
+                  color: Colors.transparent,
+                  radius: 44,
+                  title: '',
+                ),
+            ],
+          ),
+        ),
+      ),
     );
 
     final legend = Column(children: [
       for (final e in roots) ...[
         _legendRow(context, cats[e.key], e.value, s.spent, isRoot: true),
-        if (_expanded == e.key)
-          for (final sub in (s.byCategory.entries
-                  .where((x) => cats[x.key]?.parentId == e.key || (x.key == e.key))
-                  .toList()
-                ..sort((a, b) => b.value.compareTo(a.value))))
-            _legendRow(context, cats[sub.key], sub.value, e.value, isRoot: false),
+        // Subcategoriile se desfac lin sub categoria apăsată.
+        AnimatedSize(
+          duration: motionDuration(context, Motion.medium),
+          curve: Motion.enter,
+          alignment: Alignment.topCenter,
+          child: _expanded != e.key
+              ? const SizedBox(width: double.infinity)
+              : Column(children: [
+                  for (final (i, sub) in (s.byCategory.entries
+                          .where((x) => cats[x.key]?.parentId == e.key || (x.key == e.key))
+                          .toList()
+                        ..sort((a, b) => b.value.compareTo(a.value)))
+                      .indexed)
+                    FadeSlideIn(
+                      index: i,
+                      child: _legendRow(context, cats[sub.key], sub.value, e.value, isRoot: false),
+                    ),
+                ]),
+        ),
       ]
     ]);
 
@@ -427,6 +464,7 @@ class _CategoryBreakdownState extends State<_CategoryBreakdown> {
     return InkWell(
       onTap: () {
         if (hasChildren) {
+          selectionHaptic();
           setState(() => _expanded = _expanded == c?.id ? null : c?.id);
         } else if (c != null) {
           widget.onCategoryTap(c.id);
@@ -452,11 +490,16 @@ class _CategoryBreakdownState extends State<_CategoryBreakdown> {
                 Expanded(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: pct.clamp(0, 1).toDouble(),
-                      minHeight: 6,
-                      color: Color(c?.color ?? 0xFF9E9E9E),
-                      backgroundColor: Color(c?.color ?? 0xFF9E9E9E).withValues(alpha: 0.15),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: pct.clamp(0, 1).toDouble()),
+                      duration: motionDuration(context, Motion.chart),
+                      curve: Motion.enter,
+                      builder: (_, v, _) => LinearProgressIndicator(
+                        value: v,
+                        minHeight: 6,
+                        color: Color(c?.color ?? 0xFF9E9E9E),
+                        backgroundColor: Color(c?.color ?? 0xFF9E9E9E).withValues(alpha: 0.15),
+                      ),
                     ),
                   ),
                 ),
@@ -471,7 +514,12 @@ class _CategoryBreakdownState extends State<_CategoryBreakdown> {
             ]),
           ),
           if (hasChildren)
-            Icon(_expanded == c?.id ? Icons.expand_less : Icons.expand_more, size: 20)
+            AnimatedRotation(
+              turns: _expanded == c?.id ? 0.5 : 0,
+              duration: motionDuration(context, Motion.medium),
+              curve: Motion.enter,
+              child: const Icon(Icons.expand_more, size: 20),
+            )
           else
             const SizedBox(width: 20),
         ]),

@@ -27,6 +27,7 @@ Future<void> showAddFoodSheet(BuildContext context, DateTime day, String meal) =
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      showDragHandle: true,
       useSafeArea: true,
       builder: (_) => _AddFoodSheet(day: day, meal: meal),
     );

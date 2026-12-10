@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/common.dart';
+import '../../ui/motion.dart';
 import 'add_food_sheet.dart';
 import 'nutrition_providers.dart';
 import 'nutrition_service.dart';
@@ -30,7 +31,23 @@ class TodayScreen extends ConsumerWidget {
         title: Text(tr.navToday),
         actions: const [_DaySelector(), SizedBox(width: 8)],
       ),
-      body: ListView(
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragEnd: (d) {
+          final v = d.primaryVelocity ?? 0;
+          final ctrl = ref.read(selectedDayProvider.notifier);
+          if (v > 300) {
+            selectionHaptic();
+            ctrl.shift(-1);
+          } else if (v < -300 && day.isBefore(dayOf(DateTime.now()))) {
+            selectionHaptic();
+            ctrl.shift(1);
+          }
+        },
+        child: DirectionalSwitcher(
+          switchKey: day,
+          direction: ref.read(selectedDayProvider.notifier).direction,
+          child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           if (profile.hasValue && (profile.value == null || weight == null))
@@ -54,6 +71,8 @@ class TodayScreen extends ConsumerWidget {
             ),
         ],
       ),
+        ),
+      ),
     );
   }
 }
@@ -72,7 +91,12 @@ class _DaySelector extends ConsumerWidget {
             ? tr.yesterday
             : dateShort(day);
     return Row(mainAxisSize: MainAxisSize.min, children: [
-      IconButton(onPressed: () => ctrl.shift(-1), icon: const Icon(Icons.chevron_left)),
+      IconButton(
+          onPressed: () {
+            selectionHaptic();
+            ctrl.shift(-1);
+          },
+          icon: const Icon(Icons.chevron_left)),
       InkWell(
         borderRadius: BorderRadius.circular(8),
         onTap: () async {
@@ -86,11 +110,21 @@ class _DaySelector extends ConsumerWidget {
         },
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Text(label, style: Theme.of(context).textTheme.titleMedium),
+          child: DirectionalSwitcher(
+            switchKey: day,
+            direction: ctrl.direction,
+            offset: 0.4,
+            child: Text(label, style: Theme.of(context).textTheme.titleMedium),
+          ),
         ),
       ),
       IconButton(
-        onPressed: day.isBefore(today) ? () => ctrl.shift(1) : null,
+        onPressed: day.isBefore(today)
+            ? () {
+                selectionHaptic();
+                ctrl.shift(1);
+              }
+            : null,
         icon: const Icon(Icons.chevron_right),
       ),
     ]);
@@ -116,15 +150,23 @@ class _SummaryCard extends StatelessWidget {
           height: 120,
           child: Stack(alignment: Alignment.center, children: [
             SizedBox.expand(
-              child: CircularProgressIndicator(
-                value: goal == null || goal <= 0 ? 0 : (totals.kcal / goal).clamp(0, 1),
-                strokeWidth: 10,
-                backgroundColor: scheme.surfaceContainerHighest,
-                color: over ? scheme.error : scheme.primary,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: goal == null || goal <= 0 ? 0 : (totals.kcal / goal).clamp(0, 1)),
+                duration: motionDuration(context, Motion.chart),
+                curve: Motion.playful,
+                builder: (_, v, _) => CircularProgressIndicator(
+                  value: v.clamp(0, 1),
+                  strokeWidth: 10,
+                  strokeCap: StrokeCap.round,
+                  backgroundColor: scheme.surfaceContainerHighest,
+                  color: over ? scheme.error : scheme.primary,
+                ),
               ),
             ),
             Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(fmtNum(totals.kcal.roundToDouble()),
+              AnimatedNumber(
+                  value: totals.kcal,
+                  format: (v) => fmtNum(v.roundToDouble()),
                   style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
               Text(goal == null ? 'kcal' : '/ ${fmtNum(goal.roundToDouble())}', style: t.bodySmall),
             ]),
@@ -173,11 +215,16 @@ class _MacroBar extends StatelessWidget {
           style: t.bodySmall,
         ),
         const SizedBox(height: 2),
-        LinearProgressIndicator(
-          value: goal == null || goal! <= 0 ? 0 : (value / goal!).clamp(0, 1),
-          color: color,
-          minHeight: 6,
-          borderRadius: BorderRadius.circular(3),
+        TweenAnimationBuilder<double>(
+          tween: Tween(end: goal == null || goal! <= 0 ? 0 : (value / goal!).clamp(0, 1)),
+          duration: motionDuration(context, Motion.chart),
+          curve: Motion.enter,
+          builder: (_, v, _) => LinearProgressIndicator(
+            value: v,
+            color: color,
+            minHeight: 6,
+            borderRadius: BorderRadius.circular(3),
+          ),
         ),
       ]),
     );
@@ -201,7 +248,11 @@ class _MealCard extends ConsumerWidget {
         onPressed: () => showAddFoodSheet(context, day, meal),
       ),
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-      child: entries.isEmpty
+      child: AnimatedSize(
+        duration: motionDuration(context, Motion.medium),
+        curve: Motion.enter,
+        alignment: Alignment.topCenter,
+        child: entries.isEmpty
           ? Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(tr.mealEmpty, style: Theme.of(context).textTheme.bodySmall),
@@ -234,6 +285,7 @@ class _MealCard extends ConsumerWidget {
                   ),
                 ),
             ]),
+      ),
     );
   }
 }

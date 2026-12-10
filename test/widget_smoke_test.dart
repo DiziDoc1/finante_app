@@ -62,6 +62,17 @@ void main() {
       expect(find.text('Top comercianți'), findsOneWidget);
       expect(find.text('Noiembrie 2026'), findsWidgets);
 
+      // Luna anterioară: eticheta și conținutul alunecă spre Octombrie.
+      await tester.tap(find.byIcon(Icons.chevron_left).first);
+      await settle();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Octombrie 2026'), findsWidgets);
+      expect(find.text('Noiembrie 2026'), findsNothing);
+      await tester.tap(find.byIcon(Icons.chevron_right).first);
+      await settle();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Noiembrie 2026'), findsWidgets);
+
       // Tranzacții
       await tester.tap(find.text('Tranzacții').first);
       await settle();

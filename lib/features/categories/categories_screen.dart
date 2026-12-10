@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../core/text_utils.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/common.dart';
+import '../../ui/motion.dart';
 import 'defaults.dart';
 
 const _palette = [
@@ -33,32 +34,11 @@ class CategoriesScreen extends ConsumerWidget {
         icon: const Icon(Icons.add),
         label: Text(tr.category),
       ),
-      body: ListView(padding: const EdgeInsets.only(bottom: 88), children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text(tr.categoriesHelp),
-        ),
-        for (final c in ordered)
-          ListTile(
-            contentPadding: EdgeInsets.only(left: c.parentId == null ? 16 : 48, right: 8),
-            leading: CategoryAvatar(c, size: c.parentId == null ? 40 : 32),
-            title: Text(c.label,
-                style: TextStyle(fontWeight: c.parentId == null ? FontWeight.w600 : null)),
-            subtitle: Text([
-              if (c.kind == 'income') tr.kindIncome,
-              if (c.kind == 'transfer') tr.kindTransfer,
-              if (budgets[c.id] != null) tr.budgetPerMonth(money(budgets[c.id]!, short: true)),
-            ].join(' · ')),
-            trailing: c.parentId == null && c.kind == 'expense'
-                ? IconButton(
-                    tooltip: tr.addSubcategory,
-                    icon: const Icon(Icons.subdirectory_arrow_right),
-                    onPressed: () => _edit(context, ref, null, parentId: c.id),
-                  )
-                : null,
-            onTap: () => _edit(context, ref, c, parentId: c.parentId),
-          ),
-      ]),
+      body: _CategoryList(
+        ordered: ordered,
+        budgets: budgets,
+        onEdit: (c, parentId) => _edit(context, ref, c, parentId: parentId),
+      ),
     );
   }
 
@@ -161,5 +141,85 @@ class CategoriesScreen extends ConsumerWidget {
     if (b != existingBudget?.monthlyLimit) {
       await db.saveBudget(id, b);
     }
+  }
+}
+
+/// Lista categoriilor: subcategoriile se desfac lin sub părinte (săgeata),
+/// iar apăsarea pe rând deschide editarea.
+class _CategoryList extends StatefulWidget {
+  final List<Category> ordered;
+  final Map<String, double> budgets;
+  final void Function(Category? c, String? parentId) onEdit;
+  const _CategoryList({required this.ordered, required this.budgets, required this.onEdit});
+
+  @override
+  State<_CategoryList> createState() => _CategoryListState();
+}
+
+class _CategoryListState extends State<_CategoryList> {
+  final _open = <String>{};
+
+  Widget _tile(Category c, {required bool hasChildren}) {
+    final open = _open.contains(c.id);
+    return ListTile(
+      contentPadding: EdgeInsets.only(left: c.parentId == null ? 16 : 48, right: 8),
+      leading: CategoryAvatar(c, size: c.parentId == null ? 40 : 32),
+      title: Text(c.label, style: TextStyle(fontWeight: c.parentId == null ? FontWeight.w600 : null)),
+      subtitle: Text([
+        if (c.kind == 'income') tr.kindIncome,
+        if (c.kind == 'transfer') tr.kindTransfer,
+        if (widget.budgets[c.id] != null)
+          tr.budgetPerMonth(money(widget.budgets[c.id]!, short: true)),
+      ].join(' · ')),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (c.parentId == null && c.kind == 'expense')
+          IconButton(
+            tooltip: tr.addSubcategory,
+            icon: const Icon(Icons.subdirectory_arrow_right),
+            onPressed: () => widget.onEdit(null, c.id),
+          ),
+        if (hasChildren)
+          IconButton(
+            icon: AnimatedRotation(
+              turns: open ? 0.5 : 0,
+              duration: motionDuration(context, Motion.medium),
+              curve: Motion.enter,
+              child: const Icon(Icons.expand_more),
+            ),
+            onPressed: () {
+              selectionHaptic();
+              setState(() => open ? _open.remove(c.id) : _open.add(c.id));
+            },
+          ),
+      ]),
+      onTap: () => widget.onEdit(c, c.parentId),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final parents = widget.ordered.where((c) => c.parentId == null);
+    return ListView(padding: const EdgeInsets.only(bottom: 88), children: [
+      Padding(padding: const EdgeInsets.all(16), child: Text(tr.categoriesHelp)),
+      for (final p in parents) ...[
+        () {
+          final children = widget.ordered.where((c) => c.parentId == p.id).toList();
+          return Column(children: [
+            _tile(p, hasChildren: children.isNotEmpty),
+            AnimatedSize(
+              duration: motionDuration(context, Motion.medium),
+              curve: Motion.enter,
+              alignment: Alignment.topCenter,
+              child: !_open.contains(p.id)
+                  ? const SizedBox(width: double.infinity)
+                  : Column(children: [
+                      for (final (i, c) in children.indexed)
+                        FadeSlideIn(index: i, child: _tile(c, hasChildren: false)),
+                    ]),
+            ),
+          ]);
+        }(),
+      ],
+    ]);
   }
 }

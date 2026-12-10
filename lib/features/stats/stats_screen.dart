@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/common.dart';
+import '../../ui/motion.dart';
 import '../categories/defaults.dart';
 import 'stats_service.dart';
 
@@ -74,7 +75,11 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       child: Column(children: [
         SizedBox(
           height: 220,
-          child: BarChart(BarChartData(
+          child: ChartReveal(
+            dataKey: '${months.first.month}|${months.length}',
+            builder: (context, t) => BarChart(
+              duration: t < 1 ? Duration.zero : motionDuration(context, Motion.medium),
+              BarChartData(
             maxY: maxY <= 0 ? 100 : maxY * 1.15,
             gridData: const FlGridData(drawVerticalLine: false),
             borderData: FlBorderData(show: false),
@@ -119,24 +124,25 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               for (var i = 0; i < months.length; i++)
                 BarChartGroupData(x: i, barsSpace: 3, barRods: [
                   BarChartRodData(
-                    toY: months[i].income < 0 ? 0 : months[i].income,
+                    toY: (months[i].income < 0 ? 0 : months[i].income) * staggered(t, i, months.length),
                     width: months.length > 8 ? 8 : 12,
                     borderRadius: BorderRadius.circular(3),
                     color: otherColor,
                     rodStackItems: [
                       if (months[i].salary > 0)
-                        BarChartRodStackItem(0, months[i].salary, salaryColor),
+                        BarChartRodStackItem(
+                            0, months[i].salary * staggered(t, i, months.length), salaryColor),
                     ],
                   ),
                   BarChartRodData(
-                    toY: months[i].spent < 0 ? 0 : months[i].spent,
+                    toY: (months[i].spent < 0 ? 0 : months[i].spent) * staggered(t, i, months.length),
                     width: months.length > 8 ? 8 : 12,
                     borderRadius: BorderRadius.circular(3),
                     color: spentColor,
                   ),
                 ]),
             ],
-          )),
+          ))),
         ),
         const SizedBox(height: 8),
         Wrap(spacing: 12, runSpacing: 4, children: [
@@ -167,7 +173,11 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             style: Theme.of(context).textTheme.bodySmall),
         child: SizedBox(
           height: 260,
-          child: BarChart(BarChartData(
+          child: ChartReveal(
+            dataKey: '${months.first.month}|${months.length}',
+            builder: (context, t) => BarChart(
+              duration: t < 1 ? Duration.zero : motionDuration(context, Motion.medium),
+              BarChartData(
             maxY: maxY <= 0 ? 100 : maxY * 1.15,
             gridData: const FlGridData(drawVerticalLine: false),
             borderData: FlBorderData(show: false),
@@ -221,17 +231,17 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               for (var i = 0; i < months.length; i++)
                 BarChartGroupData(x: i, barRods: [
                   BarChartRodData(
-                    toY: months[i].spent < 0 ? 0 : months[i].spent,
+                    toY: (months[i].spent < 0 ? 0 : months[i].spent) * staggered(t, i, months.length),
                     width: months.length > 8 ? 14 : 24,
                     borderRadius: BorderRadius.circular(4),
-                    rodStackItems: _stack(months[i], rootIds, cats),
+                    rodStackItems: _stack(months[i], rootIds, cats, staggered(t, i, months.length)),
                     borderSide: _touched == i
                         ? BorderSide(color: Theme.of(context).colorScheme.onSurface, width: 1.5)
                         : BorderSide.none,
                   ),
                 ]),
             ],
-          )),
+          ))),
         ),
       ),
       Padding(
@@ -277,11 +287,11 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   }
 
   List<BarChartRodStackItem> _stack(
-      MonthSummary m, List<String> roots, Map<String, dynamic> cats) {
+      MonthSummary m, List<String> roots, Map<String, dynamic> cats, [double f = 1]) {
     final items = <BarChartRodStackItem>[];
     var y = 0.0;
     for (final id in roots) {
-      final v = m.rootSpent(id);
+      final v = m.rootSpent(id) * f;
       if (v <= 0) continue;
       items.add(BarChartRodStackItem(y, y + v, Color(cats[id]?.color ?? 0xFF9E9E9E)));
       y += v;

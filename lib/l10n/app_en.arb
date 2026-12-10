@@ -413,5 +413,8 @@
   "mealPlanSendTitle": "This data will be sent",
   "mealPlanSendBody": "Only aggregates, no name, contacts or bank details:",
   "send": "Send",
-  "hubLeftFromIncome": "Left from income: {amount}"
+  "hubLeftFromIncome": "Left from income: {amount}",
+  "updateManualTitle": "Install the update manually",
+  "updateManualBody": "The version on this PC is not signed like the update (for example, a test build), so it is not installed automatically. The installer is downloaded: open the folder and run the selected file. If Windows blocks it, download it from the release page.",
+  "updateShowInstaller": "Open folder"
 }

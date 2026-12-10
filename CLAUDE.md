@@ -22,6 +22,11 @@ user foods, food entries, weights and the profile are synced tables.
   trusted code-signing certificate is added as the `WINDOWS_PFX_B64` /
   `WINDOWS_PFX_PASSWORD` repository secrets. Until then **Smart App Control
   blocks the installer** on PCs where it is On (the user's PC is one).
+  A locally built (unsigned) exe never updates itself: the in-app updater
+  only runs an installer with the same signer, and otherwise shows the
+  downloaded installer for a manual run. Don't leave a local build installed.
+- UI motion goes through `lib/ui/motion.dart` (durations, `motionDuration`
+  honours system "remove animations"); don't hard-code durations elsewhere.
 - Commit messages and PR descriptions in **English**.
 - Never commit real bank statements or personal data (IBAN, account and card
   numbers). Tests use the synthetic statement in `test/helpers/fake_maib_pdf.dart`.

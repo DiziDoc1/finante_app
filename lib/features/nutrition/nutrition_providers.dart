@@ -43,8 +43,17 @@ final targetProvider = Provider<NutritionTarget?>((ref) {
 class SelectedDay extends Notifier<DateTime> {
   @override
   DateTime build() => dayOf(DateTime.now());
-  void set(DateTime d) => state = dayOf(d);
-  void shift(int days) => state = dayOf(state.add(Duration(days: days)));
+
+  /// Sensul ultimei schimbări (+1 înainte, −1 înapoi), pentru animații.
+  int direction = 0;
+
+  void set(DateTime d) {
+    final n = dayOf(d);
+    direction = n.compareTo(state).sign;
+    state = n;
+  }
+
+  void shift(int days) => set(state.add(Duration(days: days)));
 }
 
 final selectedDayProvider = NotifierProvider<SelectedDay, DateTime>(SelectedDay.new);

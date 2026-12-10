@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/db/database.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/common.dart';
+import '../../ui/motion.dart';
 import 'add_food_sheet.dart';
 import 'nutrition_providers.dart';
 import 'nutrition_service.dart';
@@ -55,14 +56,21 @@ class _NutritionHistoryScreenState extends ConsumerState<NutritionHistoryScreen>
                 ButtonSegment(value: 30, label: Text(tr.lastNDays('30'))),
               ],
               selected: {_days},
-              onSelectionChanged: (s) => setState(() => _days = s.first),
+              onSelectionChanged: (s) {
+                selectionHaptic();
+                setState(() => _days = s.first);
+              },
             ),
           ),
           SectionCard(
             title: tr.kcalPerDay,
             child: SizedBox(
               height: 220,
-              child: BarChart(BarChartData(
+              child: ChartReveal(
+                dataKey: _days,
+                builder: (context, t) => BarChart(
+                  duration: t < 1 ? Duration.zero : motionDuration(context, Motion.medium),
+                  BarChartData(
                 maxY: maxKcal <= 0 ? 2000 : maxKcal * 1.15,
                 gridData: const FlGridData(drawVerticalLine: false),
                 borderData: FlBorderData(show: false),
@@ -105,7 +113,7 @@ class _NutritionHistoryScreenState extends ConsumerState<NutritionHistoryScreen>
                   for (var i = 0; i < days.length; i++)
                     BarChartGroupData(x: i, barRods: [
                       BarChartRodData(
-                        toY: byDay[days[i]]?.kcal ?? 0,
+                        toY: (byDay[days[i]]?.kcal ?? 0) * staggered(t, i, days.length),
                         width: _days > 7 ? 6 : 18,
                         color: target != null && (byDay[days[i]]?.kcal ?? 0) > target.kcal * 1.05
                             ? scheme.error
@@ -114,7 +122,7 @@ class _NutritionHistoryScreenState extends ConsumerState<NutritionHistoryScreen>
                       ),
                     ]),
                 ],
-              )),
+              ))),
             ),
           ),
           SectionCard(

@@ -1541,4 +1541,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String hubLeftFromIncome(Object amount) {
     return 'Left from income: $amount';
   }
+
+  @override
+  String get updateManualTitle => 'Install the update manually';
+
+  @override
+  String get updateManualBody =>
+      'The version on this PC is not signed like the update (for example, a test build), so it is not installed automatically. The installer is downloaded: open the folder and run the selected file. If Windows blocks it, download it from the release page.';
+
+  @override
+  String get updateShowInstaller => 'Open folder';
 }

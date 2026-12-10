@@ -9,6 +9,7 @@ import '../../core/text_utils.dart';
 import '../../l10n/l10n.dart';
 import '../categories/defaults.dart';
 import '../../ui/common.dart';
+import '../../ui/motion.dart';
 import '../import/import_actions.dart';
 import '../import/receipt_scanner.dart';
 import '../stats/stats_service.dart';
@@ -44,6 +45,7 @@ class TransactionsScreen extends ConsumerStatefulWidget {
 class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   String _query = '';
   bool _allMonths = false;
+  DateTime? _shownMonth;
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +55,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final month = ref.watch(selectedMonthProvider);
     final catFilter = ref.watch(txnCategoryFilterProvider);
     final kindFilter = ref.watch(txnKindFilterProvider);
+    // Lista alunecă în sensul lunii; la schimbarea filtrului doar se estompează.
+    final listDirection =
+        _shownMonth != null && _shownMonth != month ? ref.read(selectedMonthProvider.notifier).direction : 0;
+    _shownMonth = month;
     String kindOf(String? id) {
       final c = catMap[id ?? Cat.other];
       if (c == null) return 'expense';
@@ -99,8 +105,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             ),
           ]),
         ),
-        if (kindFilter != null)
-          Padding(
+        AnimatedSize(
+          duration: motionDuration(context, Motion.fast),
+          curve: Motion.enter,
+          child: kindFilter == null
+              ? const SizedBox(width: double.infinity)
+              : Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
             child: Align(
               alignment: Alignment.centerLeft,
@@ -119,8 +129,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               ),
             ),
           ),
+        ),
         Expanded(
-          child: txAsync.when(
+          child: DirectionalSwitcher(
+            switchKey: '${_allMonths ? 'all' : month}|$kindFilter|$catFilter',
+            direction: listDirection,
+            child: txAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => Center(child: Text(tr.errorMessage('$e'))),
             data: (all) {
@@ -222,6 +236,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 ),
               ]);
             },
+          ),
           ),
         ),
       ]),

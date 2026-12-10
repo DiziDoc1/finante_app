@@ -54,7 +54,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                 month: month,
                 budgets: {for (final b in budgets) b.categoryId: b.monthlyLimit},
               );
-              return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+              return MonthContent(child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                   child: Text(
@@ -64,7 +64,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                 ),
                 for (final i in insights) InsightCard(i),
                 _aiSection(context, stats, txns, month, insights),
-              ]);
+              ]));
             }),
     );
   }

@@ -8,6 +8,7 @@ import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/common.dart';
+import '../../ui/motion.dart';
 import '../home/hub_screen.dart' show kg;
 import 'add_food_sheet.dart';
 import 'nutrition_providers.dart';
@@ -85,7 +86,14 @@ class WeightScreen extends ConsumerWidget {
                 if (weights.length >= 2)
                   SectionCard(
                     title: tr.weightChart,
-                    child: SizedBox(height: 220, child: _WeightChart(weights: weights, trend: trend, targetKg: targetKg)),
+                    child: SizedBox(
+                      height: 220,
+                      child: ChartReveal(
+                        dataKey: weights.length,
+                        builder: (context, t) =>
+                            _WeightChart(weights: weights, trend: trend, targetKg: targetKg, reveal: t),
+                      ),
+                    ),
                   ),
                 SectionCard(
                   title: tr.weightHistory,
@@ -114,7 +122,11 @@ class _WeightChart extends StatelessWidget {
   final List<BodyWeight> weights;
   final List<(DateTime, double)> trend;
   final double? targetKg;
-  const _WeightChart({required this.weights, required this.trend, required this.targetKg});
+
+  /// 0 → 1: cât din linie e desenat (de la stânga la dreapta).
+  final double reveal;
+  const _WeightChart(
+      {required this.weights, required this.trend, required this.targetKg, this.reveal = 1});
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +136,15 @@ class _WeightChart extends StatelessWidget {
     final values = [...weights.map((w) => w.kg), ?targetKg];
     final minY = values.reduce((a, b) => a < b ? a : b) - 1;
     final maxY = values.reduce((a, b) => a > b ? a : b) + 1;
-    return LineChart(LineChartData(
+    // Linia se desenează de la stânga la dreapta: doar punctele până la
+    // [reveal] din intervalul de timp.
+    final maxX = x(weights.last.date);
+    bool shown(DateTime d) => maxX == 0 || x(d) <= maxX * reveal + 0.001;
+    return LineChart(
+        duration: reveal < 1 ? Duration.zero : motionDuration(context, Motion.medium),
+        LineChartData(
+      minX: 0,
+      maxX: maxX,
       minY: minY.floorToDouble(),
       maxY: maxY.ceilToDouble(),
       gridData: const FlGridData(drawVerticalLine: false),
@@ -164,13 +184,13 @@ class _WeightChart extends StatelessWidget {
       ),
       lineBarsData: [
         LineChartBarData(
-          spots: [for (final w in weights) FlSpot(x(w.date), w.kg)],
+          spots: [for (final w in weights) if (shown(w.date)) FlSpot(x(w.date), w.kg)],
           color: scheme.outline,
           barWidth: 0,
           dotData: const FlDotData(show: true),
         ),
         LineChartBarData(
-          spots: [for (final t in trend) FlSpot(x(t.$1), t.$2)],
+          spots: [for (final t in trend) if (shown(t.$1)) FlSpot(x(t.$1), t.$2)],
           color: scheme.primary,
           barWidth: 3,
           isCurved: true,

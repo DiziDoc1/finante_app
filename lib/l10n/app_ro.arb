@@ -518,5 +518,8 @@
   "mealPlanSendBody": "Doar agregate, fără nume, contacte sau date bancare:",
   "send": "Trimite",
   "hubLeftFromIncome": "Rămas din venit: {amount}",
-  "@hubLeftFromIncome": {"placeholders": {"amount": {}}}
+  "@hubLeftFromIncome": {"placeholders": {"amount": {}}},
+  "updateManualTitle": "Instalează manual actualizarea",
+  "updateManualBody": "Versiunea de pe acest PC nu e semnată la fel ca actualizarea (de exemplu, e o versiune de test), așa că nu o instalez automat. Installerul e descărcat: deschide folderul și rulează fișierul selectat. Dacă Windows îl blochează, descarcă-l de pe pagina de release.",
+  "updateShowInstaller": "Deschide folderul"
 }

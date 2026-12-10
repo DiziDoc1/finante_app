@@ -1540,4 +1540,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String hubLeftFromIncome(Object amount) {
     return 'Остаток от дохода: $amount';
   }
+
+  @override
+  String get updateManualTitle => 'Установите обновление вручную';
+
+  @override
+  String get updateManualBody =>
+      'Версия на этом ПК подписана иначе, чем обновление (например, тестовая сборка), поэтому оно не устанавливается автоматически. Установщик скачан: откройте папку и запустите выделенный файл. Если Windows его блокирует, скачайте его со страницы релиза.';
+
+  @override
+  String get updateShowInstaller => 'Открыть папку';
 }
