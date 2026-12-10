@@ -9,7 +9,6 @@ name: Build, sign and release
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**', '.claude/**']
   workflow_dispatch:
 
 permissions:
