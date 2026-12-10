@@ -22,7 +22,8 @@ following hold. If one cannot be met, say so plainly before delivering.
   losing it means updates can no longer install over the old app.
 
 ## Windows
-- Ship an **installer** (Inno Setup, per-user, no admin) that installs the app,
+- Ship an **installer** (Inno Setup, per-user; the only elevation is an
+  optional task that adds a scoped firewall rule) that installs the app,
   creates a **Desktop shortcut** and a Start-menu entry with the app icon, and
   can start the app at the end. Never ask the user to build from source.
 - Sign every `.exe`/`.dll` and the installer with `signtool` (SHA-256, RFC 3161
@@ -37,6 +38,9 @@ following hold. If one cannot be met, say so plainly before delivering.
   warns once: "More info" -> "Run anyway"). Tell the user which case applies
   before giving them a link. Never buy a certificate or enter payment or
   identity data for the user, and never turn off Smart App Control for them.
+- Free alternative that passes Smart App Control: a Microsoft Store MSIX
+  (`.github/scripts/package_msix.ps1 -Store`); the Store signs it. The
+  Partner Center account and submission are the user's to do.
 
 ## Both
 - App icon set for every platform (`flutter_launcher_icons`), product name and

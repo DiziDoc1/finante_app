@@ -10,7 +10,10 @@ de sincronizare. **Telefonul (Android)** citește notificările de plată (Googl
   (instalează aplicația și pune iconița „Finanțe” pe Desktop)
 
 Ambele sunt semnate digital. Le construiește automat GitHub Actions la fiecare
-modificare (`.github/workflows/release.yml`).
+modificare (`.github/workflows/release.yml`). Cât timp depozitul e privat, linkurile merg
+doar dacă ești autentificat pe GitHub cu un cont care are acces la el (și pe telefon, în
+browser). Pe PC-urile cu Smart App Control vezi secțiunea
+[Windows: Smart App Control și SmartScreen](#windows-smart-app-control-și-smartscreen).
 
 ## Ce face
 - Importă extrase **maib PDF** (mai multe luni deodată, fără dubluri).
@@ -47,7 +50,8 @@ flutter run --release
 sau `flutter build apk --release` și instalezi `build/app/outputs/flutter-apk/app-release.apk`.
 
 ## Primii pași
-1. **PC:** pornește aplicația. La prima pornire Windows Firewall întreabă: bifează **Rețele private**.
+1. **PC:** pornește aplicația. Instalatorul a pus deja regula de firewall (doar rețele private).
+   Dacă totuși Windows Firewall întreabă, bifează doar **Rețele private**.
 2. **PC → Setări → Importă extras maib (PDF)**. Extrasul îl descarci din aplicația maib.
 3. **Telefon → Setări → Sincronizare → Scanează codul QR** afișat pe PC (Setări → Arată codul QR).
 4. **Telefon → Setări → Notificări → Acordă acces**. Fă o plată de test și verifică în
@@ -57,10 +61,72 @@ sau `flutter build apk --release` și instalezi `build/app/outputs/flutter-apk/a
 
 Baza de date: `%APPDATA%\md.finante\finante_app\finante.sqlite` (calea exactă apare în Setări).
 
+## Securitate
+- **Sincronizarea telefon ↔ PC e criptată (HTTPS).** La prima pornire PC-ul își face un
+  certificat propriu. Codul QR conține amprenta lui, iar telefonul vorbește doar cu PC-ul
+  care are acel certificat. La asocierea manuală (adresă + cod), PC-ul dovedește că știe
+  codul înainte ca telefonul să trimită ceva. Un dispozitiv străin din aceeași rețea nu
+  poate citi sau modifica datele și nu poate afla codul.
+- Serverul de pe PC răspunde doar adreselor din rețeaua locală. Instalatorul adaugă o
+  regulă în Windows Firewall: portul 8787 e deschis doar în rețelele private, pentru
+  rețeaua locală, și închis în rețelele publice. Windows cere o singură dată acordul de
+  administrator pentru asta.
+- **După actualizarea de la o versiune mai veche:** codul de asociere a circulat până acum
+  necriptat prin Wi-Fi. Pe PC apasă **Setări → Cod nou**, apoi pe telefon scanează din nou
+  codul QR.
+- **Modul diagnostic** (notificări de la orice aplicație) se oprește singur după 30 de
+  minute. Notificările nerecunoscute se șterg din jurnal după 7 zile, restul după 90.
+
+## Windows: Smart App Control și SmartScreen
+Instalatorul e semnat cu un certificat autosemnat. Pe un PC cu **Smart App Control**
+pornit, Windows îl blochează fără opțiunea „Rulează oricum”, iar SmartScreen avertizează
+la prima rulare. Smart App Control acceptă doar semnături de la o autoritate din programul
+Microsoft Trusted Root; un certificat autosemnat nu ajunge, nici dacă e instalat ca de
+încredere pe PC. Variante:
+
+1. **Microsoft Store (gratuit, recomandat).** Contul de dezvoltator individual în Partner
+   Center e gratuit. Magazinul semnează pachetul cu certificatul Microsoft, deci aplicația
+   pornește fără blocări, și o actualizează singur. Pași:
+   1. Înregistrează-te pe https://storedeveloper.microsoft.com (cont individual).
+   2. În Partner Center creează aplicația și rezervă numele „Finanțe”.
+   3. Din **Product identity** copiază în GitHub → Settings → Secrets and variables →
+      Actions → **Variables**: `MSIX_IDENTITY_NAME` (Package/Identity/Name),
+      `MSIX_PUBLISHER` (Package/Identity/Publisher, începe cu `CN=`) și
+      `MSIX_PUBLISHER_DISPLAY_NAME`.
+   4. La următoarea modificare pe `main`, GitHub Actions face și pachetul
+      `store-msix` (în pagina rulării, la Artifacts). Îl încarci în Partner Center la
+      „Packages”.
+   5. La „Visibility” poți alege ca aplicația să nu apară în căutare (doar cu link direct)
+      sau „Private audience” (doar conturile Microsoft alese). Magazinul cere și o
+      pagină cu politica de confidențialitate, pentru că aplicația lucrează cu date
+      financiare.
+   6. După certificare instalezi „Finanțe” din Microsoft Store. Înainte, fă o copie a
+      bazei de date (calea e în Setări): versiunea din Store își ține datele în folderul
+      ei, iar trecerea datelor din versiunea instalată cu `Finante-Setup.exe` nu a fost
+      verificată.
+2. **Certificat de semnare cumpărat** (OV, de la o autoritate publică, cu plată anuală;
+   din martie 2026 valabil cel mult 460 de zile). Din 2023 cheia unui astfel de certificat
+   stă obligatoriu pe un token hardware sau într-un serviciu cloud al emitentului, deci
+   de obicei nu se poate exporta ca fișier PFX. Semnarea în CI trebuie atunci făcută prin
+   unealta cloud a emitentului; secretele `WINDOWS_PFX_B64` / `WINDOWS_PFX_PASSWORD` merg
+   doar pentru un certificat care se poate exporta.
+3. **Azure Artifact Signing** (fost Trusted Signing) e ieftin, dar pentru persoane
+   fizice e disponibil doar în SUA și Canada.
+4. Oprirea Smart App Control nu e recomandată: scade protecția PC-ului pentru toate
+   aplicațiile. (În versiunile Windows 11 actualizate se poate porni din nou din Windows
+   Security.)
+
+## Verificări automate
+- `.github/workflows/release.yml` rulează doar pe `main`: semnează, verifică și publică.
+- `.github/workflows/ci.yml` rulează pe orice altă ramură și pe pull request-uri, fără
+  cheile reale și fără să publice: analiză, teste, APK semnat cu o cheie de unică
+  folosință, instalatorul Windows și pachetul MSIX instalate și pornite pe mașina de test
+  (inclusiv sincronizarea prin HTTPS și regulile de firewall).
+
 ## Structură (pe funcții, ușor de extins)
 ```
 lib/core/db/            drift: tabele, migrări, sincronizare LWW
-lib/core/sync/          server (PC, port 8787) și client (telefon)
+lib/core/sync/          server HTTPS (PC, port 8787), client (telefon), certificat și verificări
 lib/features/import/    parser extras maib PDF, parser notificări, import
 lib/features/categories reguli, categorizator, ecrane
 lib/features/stats/     panou, statistici

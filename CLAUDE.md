@@ -14,10 +14,21 @@ Android (phone = notification reader + sync client). UI text is Romanian.
   - https://github.com/DiziDoc1/finante_app/releases/latest/download/Finante-Setup.exe
 - Signing keys live in the private draft release `signing-keys`; never commit
   keys or passwords, never delete that draft.
-- Windows: the CI signs with a self-signed certificate until a publicly
-  trusted code-signing certificate is added as the `WINDOWS_PFX_B64` /
-  `WINDOWS_PFX_PASSWORD` repository secrets. Until then **Smart App Control
-  blocks the installer** on PCs where it is On (the user's PC is one).
+- Windows: the CI signs with a self-signed certificate, so **Smart App Control
+  blocks the installer** on PCs where it is On (the user's PC is one). Two
+  ways out, both described in README ("Windows: Smart App Control"): the
+  Microsoft Store (free; set the `MSIX_*` repository variables and release.yml
+  builds the `store-msix` artifact, which the Store signs), or a publicly
+  trusted certificate via the `WINDOWS_PFX_B64` / `WINDOWS_PFX_PASSWORD`
+  secrets (only if the certificate can be exported as PFX).
+- Phone ↔ PC sync is HTTPS only. The PC's self-signed certificate (generated
+  once, stored in the database) is pinned by the phone: fingerprint from the
+  QR code, or learned after checking the HMAC proof from `/health`
+  (`lib/core/sync/sync_security.dart`). The token is sent only after that
+  check. Never add a plain-HTTP fallback or accept an unpinned certificate.
+- Branches and pull requests are checked by `.github/workflows/ci.yml`
+  (throwaway keys, publishes nothing). Any push to `main` publishes a release
+  that the user installs, so changes go through a branch first.
 - Commit messages and PR descriptions in **English**.
 - Never commit real bank statements or personal data (IBAN, account and card
   numbers). Tests use the synthetic statement in `test/helpers/fake_maib_pdf.dart`.
