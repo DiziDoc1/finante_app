@@ -52,8 +52,7 @@ void main() {
     test('offers a newer build', () async {
       final r = await service(200, _release('v1.1.0.12'))
           .availableUpdate(const InstalledVersion('1.0.0', 6));
-      // Tests run on the desktop; the update exists for Windows.
-      expect(r?.build, Platform.isWindows || Platform.isAndroid ? 12 : null);
+      expect(r?.build, 12);
     });
 
     test('no update for the same or an older build', () async {
