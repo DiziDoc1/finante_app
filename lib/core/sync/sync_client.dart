@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../l10n/l10n.dart';
 import '../db/database.dart';
 import 'sync_server.dart';
 
@@ -61,15 +62,14 @@ class SyncClient {
 
   /// Trimite modificările locale, apoi aduce modificările de pe PC.
   Future<SyncResult> sync({String deviceName = 'Telefon'}) async {
-    if (_busy) throw SyncException('Sincronizarea rulează deja.');
+    if (_busy) throw SyncException(tr.syncErrBusy);
     _busy = true;
     try {
       final p = await pairing();
-      if (p == null) throw SyncException('Telefonul nu este asociat cu PC-ul.');
+      if (p == null) throw SyncException(tr.syncErrNotPaired);
       final host = await findServer(p);
       if (host == null) {
-        throw SyncException('PC-ul nu răspunde. Verifică să fie pornită aplicația pe '
-            'PC și ca telefonul să fie în aceeași rețea Wi-Fi.');
+        throw SyncException(tr.syncErrNoResponse);
       }
       final base = 'http://$host:${p.port}';
       final headers = {
@@ -108,10 +108,10 @@ class SyncClient {
 
   void _check(http.Response r) {
     if (r.statusCode == 401) {
-      throw SyncException('Codul de asociere nu mai e valid. Scanează din nou codul QR de pe PC.');
+      throw SyncException(tr.syncErrBadToken);
     }
     if (r.statusCode != 200) {
-      throw SyncException('Eroare server (${r.statusCode}): ${r.body}');
+      throw SyncException(tr.syncErrServer(r.statusCode, r.body));
     }
   }
 }

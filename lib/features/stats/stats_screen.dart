@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../../core/providers.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/common.dart';
 import '../categories/defaults.dart';
 import 'stats_service.dart';
@@ -27,13 +28,13 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Statistici'),
+        title: Text(tr.navStats),
         actions: [
           SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(value: 3, label: Text('3 luni')),
-              ButtonSegment(value: 6, label: Text('6')),
-              ButtonSegment(value: 12, label: Text('12')),
+            segments: [
+              ButtonSegment(value: 3, label: Text(tr.threeMonths)),
+              const ButtonSegment(value: 6, label: Text('6')),
+              const ButtonSegment(value: 12, label: Text('12')),
             ],
             selected: {_months},
             onSelectionChanged: (s) => setState(() => _months = s.first),
@@ -44,10 +45,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       body: (txns == null || stats == null)
           ? const Center(child: CircularProgressIndicator())
           : txns.isEmpty
-              ? const EmptyState(
+              ? EmptyState(
                   icon: Icons.bar_chart,
-                  title: 'Nu sunt date',
-                  message: 'Importă cel puțin un extras ca să vezi statistici.')
+                  title: tr.noData,
+                  message: tr.noDataStatsHelp)
               : _body(context, stats, stats.lastMonths(txns, month, _months)),
     );
   }
@@ -66,8 +67,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
 
     return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
       SectionCard(
-        title: 'Cheltuieli lunare',
-        trailing: Text('medie ${money(avg, short: true)}',
+        title: tr.monthlySpending,
+        trailing: Text(tr.average(money(avg, short: true)),
             style: Theme.of(context).textTheme.bodySmall),
         child: SizedBox(
           height: 260,
@@ -105,7 +106,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                   reservedSize: 48,
                   getTitlesWidget: (v, meta) => SideTitleWidget(
                     meta: meta,
-                    child: Text(money(v, short: true).replaceAll(' lei', ''),
+                    child: Text(money(v, short: true).replaceAll(' ${tr.currencyLei}', ''),
                         style: const TextStyle(fontSize: 10)),
                   ),
                 ),
@@ -149,13 +150,12 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                   decoration: BoxDecoration(
                       color: Color(cats[id]?.color ?? 0xFF9E9E9E), shape: BoxShape.circle)),
               const SizedBox(width: 4),
-              Text(cats[id]?.name ?? id, style: Theme.of(context).textTheme.bodySmall),
+              Text(cats[id]?.label ?? id, style: Theme.of(context).textTheme.bodySmall),
             ]),
         ]),
       ),
       SectionCard(
-        title: 'Comparație ${monthName(cur.month)} vs '
-            '${prev == null ? '-' : monthName(prev.month)}',
+        title: tr.comparison(monthName(cur.month), prev == null ? '-' : monthName(prev.month)),
         child: Table(
           columnWidths: const {
             0: FlexColumnWidth(3),
@@ -165,14 +165,14 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           },
           children: [
             TableRow(children: [
-              _h(context, 'Categorie'),
+              _h(context, tr.category),
               _h(context, monthShort(cur.month), end: true),
               _h(context, prev == null ? '' : monthShort(prev.month), end: true),
               _h(context, '±', end: true),
             ]),
             for (final id in rootIds)
-              _compareRow(context, cats[id]?.name ?? id, cur.rootSpent(id), prev?.rootSpent(id)),
-            _compareRow(context, 'Total', cur.spent, prev?.spent, bold: true),
+              _compareRow(context, cats[id]?.label ?? id, cur.rootSpent(id), prev?.rootSpent(id)),
+            _compareRow(context, tr.total, cur.spent, prev?.spent, bold: true),
           ],
         ),
       ),
@@ -231,7 +231,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     ].where((r) => r.$3 > 0).toList();
     if (rows.isEmpty) return const SizedBox.shrink();
     return SectionCard(
-      title: 'Automobil – combustibil',
+      title: tr.carFuel,
       child: Column(children: [
         for (final r in rows)
           ListTile(
@@ -239,7 +239,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.local_gas_station),
             title: Text(monthYear(r.$1)),
-            subtitle: Text('${r.$3} alimentări · medie ${money(r.$2 / r.$3)}'),
+            subtitle: Text('${tr.refuelsCount(r.$3)} · ${tr.average(money(r.$2 / r.$3))}'),
             trailing: Text(money(r.$2), style: const TextStyle(fontWeight: FontWeight.w600)),
           ),
       ]),

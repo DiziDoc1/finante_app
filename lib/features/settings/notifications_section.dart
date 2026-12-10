@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/background.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/common.dart';
 import '../import/notification_bridge.dart';
 import '../import/notification_parser.dart';
@@ -67,25 +68,22 @@ class _NotificationsSectionState extends ConsumerState<NotificationsSection>
   @override
   Widget build(BuildContext context) {
     return SectionCard(
-      title: 'Notificări bancare',
+      title: tr.bankNotifications,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: Icon(_granted == true ? Icons.notifications_active : Icons.notifications_off,
               color: _granted == true ? Colors.green : Theme.of(context).colorScheme.error),
-          title: Text(_granted == true
-              ? 'Acces la notificări: permis'
-              : 'Acces la notificări: nepermis'),
-          subtitle: const Text('Aplicația citește doar notificările de la aplicațiile '
-              'din lista de mai jos (Google Wallet, maib) și extrage suma și comerciantul.'),
+          title: Text(_granted == true ? tr.notifAccessGranted : tr.notifAccessDenied),
+          subtitle: Text(tr.notifAccessHelp),
           trailing: _granted == true
               ? null
               : FilledButton(
                   onPressed: NotificationBridge.openPermissionSettings,
-                  child: const Text('Permite')),
+                  child: Text(tr.allow)),
         ),
         const SizedBox(height: 8),
-        Text('Aplicații urmărite', style: Theme.of(context).textTheme.labelLarge),
+        Text(tr.watchedApps, style: Theme.of(context).textTheme.labelLarge),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final p in _packages)
             InputChip(
@@ -97,22 +95,22 @@ class _NotificationsSectionState extends ConsumerState<NotificationsSection>
             ),
           ActionChip(
             avatar: const Icon(Icons.add, size: 18),
-            label: const Text('Adaugă'),
+            label: Text(tr.add),
             onPressed: () async {
               final c = TextEditingController();
               final v = await showDialog<String>(
                 context: context,
                 builder: (ctx) => AlertDialog(
-                  title: const Text('Pachet aplicație'),
+                  title: Text(tr.appPackage),
                   content: TextField(
                     controller: c,
-                    decoration: const InputDecoration(hintText: 'ex. md.maib.mobile'),
+                    decoration: InputDecoration(hintText: tr.appPackageHint),
                   ),
                   actions: [
-                    TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Anulează')),
+                    TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr.cancel)),
                     FilledButton(
                         onPressed: () => Navigator.pop(ctx, c.text.trim()),
-                        child: const Text('Adaugă')),
+                        child: Text(tr.add)),
                   ],
                 ),
               );
@@ -130,9 +128,8 @@ class _NotificationsSectionState extends ConsumerState<NotificationsSection>
             setState(() => _captureAll = v);
             _save();
           },
-          title: const Text('Mod diagnostic'),
-          subtitle: const Text('Salvează notificările de la orice aplicație, ca să afli '
-              'numele pachetului băncii. Oprește-l după aceea.'),
+          title: Text(tr.diagnosticMode),
+          subtitle: Text(tr.diagnosticModeHelp),
         ),
         Align(
           alignment: Alignment.centerLeft,
@@ -140,7 +137,7 @@ class _NotificationsSectionState extends ConsumerState<NotificationsSection>
             onPressed: () => Navigator.of(context)
                 .push(MaterialPageRoute(builder: (_) => const RawNotificationsPage())),
             icon: const Icon(Icons.list_alt),
-            label: const Text('Ultimele notificări primite'),
+            label: Text(tr.recentNotifications),
           ),
         ),
       ]),
@@ -156,14 +153,14 @@ class RawNotificationsPage extends ConsumerWidget {
     final list = ref.watch(_rawProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notificări primite'),
+        title: Text(tr.receivedNotifications),
         actions: [
           IconButton(
-            tooltip: 'Verifică acum',
+            tooltip: tr.checkNow,
             icon: const Icon(Icons.refresh),
             onPressed: () async {
               final n = await ref.read(backgroundProvider).tick(manual: true);
-              if (context.mounted) showSnack(context, '$n tranzacții noi din notificări.');
+              if (context.mounted) showSnack(context, tr.newFromNotifications(n));
             },
           ),
         ],
@@ -172,10 +169,10 @@ class RawNotificationsPage extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('$e')),
         data: (items) => items.isEmpty
-            ? const EmptyState(
+            ? EmptyState(
                 icon: Icons.notifications_none,
-                title: 'Nicio notificare încă',
-                message: 'Fă o plată cu cardul sau cu Google Pay. Notificarea va apărea aici.')
+                title: tr.noNotificationsYet,
+                message: tr.noNotificationsHelp)
             : ListView.separated(
                 itemCount: items.length,
                 separatorBuilder: (_, _) => const Divider(height: 1),
@@ -188,7 +185,7 @@ class RawNotificationsPage extends ConsumerWidget {
                   };
                   return ListTile(
                     leading: Icon(icon, color: color),
-                    title: Text(n.title.isEmpty ? '(fără titlu)' : n.title),
+                    title: Text(n.title.isEmpty ? tr.noTitle : n.title),
                     subtitle: Text('${n.body}\n${n.packageName} · '
                         '${dateTime(DateTime.fromMillisecondsSinceEpoch(n.postedAt))}'),
                     isThreeLine: true,

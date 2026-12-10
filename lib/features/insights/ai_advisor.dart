@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+import '../../l10n/l10n.dart';
 import '../stats/stats_service.dart';
 import 'rules_engine.dart';
 
@@ -66,7 +67,7 @@ class AiAdvisor {
   Future<String> advise(Map<String, dynamic> payload) async {
     final key = await apiKey();
     if (key == null) {
-      throw StateError('Nu este setată cheia API Anthropic (Setări → AI).');
+      throw StateError(tr.aiErrNoKey);
     }
     final body = {
       'model': model,
@@ -75,7 +76,8 @@ class AiAdvisor {
       'fallbacks': 'default',
       'system': 'Ești un consilier financiar personal pentru un utilizator '
           'din Republica Moldova (sume în lei moldovenești, MDL). Răspunzi '
-          'în limba română, concret și prietenos. Primești doar totaluri '
+          'în limba ${const {'ro': 'română', 'ru': 'rusă', 'en': 'engleză'}[currentLang]}, '
+          'concret și prietenos. Primești doar totaluri '
           'agregate pe categorii și comercianți.',
       'messages': [
         {
@@ -104,10 +106,10 @@ class AiAdvisor {
     final j = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
     if (res.statusCode != 200) {
       final err = (j['error'] as Map?)?['message'] ?? res.body;
-      throw Exception('Eroare API (${res.statusCode}): $err');
+      throw Exception(tr.aiErrApi(res.statusCode, '$err'));
     }
     if (j['stop_reason'] == 'refusal') {
-      throw Exception('Modelul a refuzat cererea. Încearcă din nou mai târziu.');
+      throw Exception(tr.aiErrRefusal);
     }
     final text = (j['content'] as List)
         .whereType<Map>()
@@ -115,7 +117,7 @@ class AiAdvisor {
         .map((b) => b['text'] as String)
         .join('\n')
         .trim();
-    if (text.isEmpty) throw Exception('Răspuns gol de la API.');
+    if (text.isEmpty) throw Exception(tr.aiErrEmpty);
     return text;
   }
 }

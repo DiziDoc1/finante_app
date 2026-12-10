@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/import/notification_bridge.dart';
 import '../features/import/notification_parser.dart';
+import '../l10n/l10n.dart';
 import 'providers.dart';
 
 /// Pe telefon: golește coada de notificări și sincronizează cu PC-ul la
@@ -70,11 +71,11 @@ class BackgroundServices with WidgetsBindingObserver {
     final status = container.read(syncStatusProvider.notifier);
     if (await client.pairing() == null) return;
     final prev = container.read(syncStatusProvider);
-    status.update(SyncStatus(running: true, message: 'Se sincronizează…', lastOk: prev.lastOk));
+    status.update(SyncStatus(running: true, message: tr.syncing, lastOk: prev.lastOk));
     try {
       final r = await client.sync();
       status.update(SyncStatus(
-          message: 'Sincronizat cu PC-ul (${r.pushed} trimise, ${r.pulled} primite)',
+          message: tr.syncedWithPc(r.pushed, r.pulled),
           lastOk: DateTime.now()));
     } catch (e) {
       status.update(SyncStatus(message: '$e', error: true, lastOk: prev.lastOk));

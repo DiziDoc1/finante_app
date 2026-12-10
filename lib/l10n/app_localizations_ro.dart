@@ -1,0 +1,961 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Romanian Moldavian Moldovan (`ro`).
+class AppLocalizationsRo extends AppLocalizations {
+  AppLocalizationsRo([String locale = 'ro']) : super(locale);
+
+  @override
+  String get appTitle => 'Finanțe';
+
+  @override
+  String get currencyLei => 'lei';
+
+  @override
+  String get prevMonth => 'Luna anterioară';
+
+  @override
+  String get nextMonth => 'Luna următoare';
+
+  @override
+  String get uncategorized => 'Necategorisit';
+
+  @override
+  String get navDashboard => 'Panou';
+
+  @override
+  String get navTransactions => 'Tranzacții';
+
+  @override
+  String get navStats => 'Statistici';
+
+  @override
+  String get navInsights => 'Sfaturi';
+
+  @override
+  String get navSettings => 'Setări';
+
+  @override
+  String get catSport => 'Sport';
+
+  @override
+  String get catAuto => 'Automobil';
+
+  @override
+  String get catFuel => 'Combustibil';
+
+  @override
+  String get catParts => 'Piese / Accesorii';
+
+  @override
+  String get catCarService => 'Spălătorie / Service';
+
+  @override
+  String get catFood => 'Produse';
+
+  @override
+  String get catFun => 'Divertisment';
+
+  @override
+  String get catRestaurants => 'Restaurante & Cafenele';
+
+  @override
+  String get catGambling => 'Jocuri de noroc';
+
+  @override
+  String get catStreaming => 'Streaming & Aplicații';
+
+  @override
+  String get catBills => 'Facturi & Abonamente';
+
+  @override
+  String get catOther => 'Altele';
+
+  @override
+  String get catShopping => 'Cumpărături (haine, cărți, online)';
+
+  @override
+  String get catCare => 'Sănătate & Îngrijire';
+
+  @override
+  String get catCash => 'Numerar (ATM)';
+
+  @override
+  String get catCredit => 'Credite & Comisioane';
+
+  @override
+  String get catIncome => 'Venituri';
+
+  @override
+  String get catTransfer => 'Transferuri';
+
+  @override
+  String get language => 'Limbă';
+
+  @override
+  String get languageSubtitle => 'Limba interfeței aplicației';
+
+  @override
+  String movedToMonth(Object month) {
+    return 'Am deschis luna $month, unde sunt datele importate.';
+  }
+
+  @override
+  String goToLatestMonth(Object month) {
+    return 'Mergi la ultima lună cu date ($month)';
+  }
+
+  @override
+  String get noDataThisMonth => 'Nicio tranzacție în această lună';
+
+  @override
+  String get cancel => 'Anulează';
+
+  @override
+  String get save => 'Salvează';
+
+  @override
+  String get delete => 'Șterge';
+
+  @override
+  String get change => 'Schimbă';
+
+  @override
+  String get add => 'Adaugă';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get close => 'Închide';
+
+  @override
+  String get all => 'Toate';
+
+  @override
+  String get settingsData => 'Date';
+
+  @override
+  String get importStatementTitle => 'Importă extras maib (PDF)';
+
+  @override
+  String get importStatementSubtitle =>
+      'Poți selecta mai multe luni deodată. Re-importul aceluiași extras nu creează dubluri.';
+
+  @override
+  String get categoriesAndBudgets => 'Categorii și bugete';
+
+  @override
+  String get categoryRules => 'Reguli de categorizare';
+
+  @override
+  String get categoryRulesSubtitle => 'Ce cuvinte duc la ce categorie';
+
+  @override
+  String get settingsAbout => 'Despre';
+
+  @override
+  String settingsDbPath(Object path) {
+    return 'Baza de date: $path\nFă o copie a acestui fișier ca backup.';
+  }
+
+  @override
+  String get aiTitle => 'Sfaturi AI (opțional)';
+
+  @override
+  String get aiDescription =>
+      'Cu o cheie API Anthropic (console.anthropic.com), ecranul Sfaturi poate cere de la Claude un plan personalizat de economisire. Se trimit doar totaluri pe categorii și nume de comercianți. Costul este de câțiva cenți per analiză.';
+
+  @override
+  String get aiKeySaved => 'Cheie salvată';
+
+  @override
+  String get aiNoKey => 'Nicio cheie';
+
+  @override
+  String get aiKeyDialogTitle => 'Cheie API Anthropic';
+
+  @override
+  String get aiKeySavedSnack => 'Cheia a fost salvată în siguranță.';
+
+  @override
+  String get aiAddKey => 'Adaugă cheie';
+
+  @override
+  String get syncWithPhone => 'Sincronizare cu telefonul';
+
+  @override
+  String serverRunning(Object port) {
+    return 'Serverul rulează pe portul $port';
+  }
+
+  @override
+  String get serverStopped => 'Serverul este oprit';
+
+  @override
+  String addresses(Object list) {
+    return 'Adrese: $list';
+  }
+
+  @override
+  String lastSync(Object time) {
+    return 'Ultima sincronizare: $time';
+  }
+
+  @override
+  String get start => 'Pornește';
+
+  @override
+  String get syncDesktopHelp =>
+      'Pe telefon: Setări → Sincronizare → Scanează codul QR. Telefonul și PC-ul trebuie să fie în aceeași rețea Wi-Fi. La prima pornire, Windows poate cere permisiunea în Firewall: alege „Rețele private”.';
+
+  @override
+  String get hideQr => 'Ascunde codul QR';
+
+  @override
+  String get showQr => 'Arată codul QR';
+
+  @override
+  String get newCodeTitle => 'Generezi un cod nou?';
+
+  @override
+  String get newCodeMessage =>
+      'Telefoanele asociate deja vor trebui să scaneze din nou codul QR.';
+
+  @override
+  String get generate => 'Generează';
+
+  @override
+  String get newCode => 'Cod nou';
+
+  @override
+  String manualPairInfo(Object host, Object token) {
+    return 'Manual: adresa $host, cod $token';
+  }
+
+  @override
+  String get pairedNoResponse =>
+      'Asociat, dar PC-ul nu răspunde acum. Verifică Wi-Fi-ul.';
+
+  @override
+  String pairedSyncing(Object host) {
+    return 'Asociat cu PC-ul ($host). Se sincronizează…';
+  }
+
+  @override
+  String get syncWithPc => 'Sincronizare cu PC-ul';
+
+  @override
+  String get pairedWithPc => 'Asociat cu PC-ul';
+
+  @override
+  String get notPaired => 'Neasociat';
+
+  @override
+  String get phoneNotPairedHelp =>
+      'Baza de date principală este pe PC. Asociază telefonul ca să trimită acolo plățile din notificări.';
+
+  @override
+  String get unknownQr => 'Cod QR necunoscut.';
+
+  @override
+  String get scanAgain => 'Scanează din nou';
+
+  @override
+  String get scanQr => 'Scanează codul QR';
+
+  @override
+  String get enterManually => 'Introdu manual';
+
+  @override
+  String get syncNow => 'Sincronizează acum';
+
+  @override
+  String get unpair => 'Dezasociază';
+
+  @override
+  String get manualPairTitle => 'Asociere manuală';
+
+  @override
+  String get manualPairHelp => 'Datele apar pe PC sub codul QR.';
+
+  @override
+  String get pcAddressLabel => 'Adresa PC (ex. 192.168.1.20)';
+
+  @override
+  String get codeLabel => 'Cod';
+
+  @override
+  String get pair => 'Asociază';
+
+  @override
+  String get scanPcCode => 'Scanează codul de pe PC';
+
+  @override
+  String get bankNotifications => 'Notificări bancare';
+
+  @override
+  String get notifAccessGranted => 'Acces la notificări: permis';
+
+  @override
+  String get notifAccessDenied => 'Acces la notificări: nepermis';
+
+  @override
+  String get notifAccessHelp =>
+      'Aplicația citește doar notificările de la aplicațiile din lista de mai jos (Google Wallet, maib) și extrage suma și comerciantul.';
+
+  @override
+  String get allow => 'Permite';
+
+  @override
+  String get watchedApps => 'Aplicații urmărite';
+
+  @override
+  String get appPackage => 'Pachet aplicație';
+
+  @override
+  String get appPackageHint => 'ex. md.maib.mobile';
+
+  @override
+  String get diagnosticMode => 'Mod diagnostic';
+
+  @override
+  String get diagnosticModeHelp =>
+      'Salvează notificările de la orice aplicație, ca să afli numele pachetului băncii. Oprește-l după aceea.';
+
+  @override
+  String get recentNotifications => 'Ultimele notificări primite';
+
+  @override
+  String get receivedNotifications => 'Notificări primite';
+
+  @override
+  String get checkNow => 'Verifică acum';
+
+  @override
+  String newFromNotifications(Object count) {
+    return '$count tranzacții noi din notificări.';
+  }
+
+  @override
+  String get noNotificationsYet => 'Nicio notificare încă';
+
+  @override
+  String get noNotificationsHelp =>
+      'Fă o plată cu cardul sau cu Google Pay. Notificarea va apărea aici.';
+
+  @override
+  String get noTitle => '(fără titlu)';
+
+  @override
+  String get category => 'Categorie';
+
+  @override
+  String get categoriesHelp =>
+      'Atinge o categorie ca s-o redenumești, să-i schimbi culoarea sau să-i setezi un buget lunar. Categoriile „Venituri” și „Transferuri” nu intră în totalul cheltuielilor.';
+
+  @override
+  String get kindIncome => 'venit';
+
+  @override
+  String get kindTransfer => 'transfer (exclus din cheltuieli)';
+
+  @override
+  String budgetPerMonth(Object amount) {
+    return 'buget $amount/lună';
+  }
+
+  @override
+  String get addSubcategory => 'Adaugă subcategorie';
+
+  @override
+  String get newCategory => 'Categorie nouă';
+
+  @override
+  String get newSubcategory => 'Subcategorie nouă';
+
+  @override
+  String get editCategory => 'Editează categoria';
+
+  @override
+  String get nameLabel => 'Nume';
+
+  @override
+  String get monthlyBudgetLabel => 'Buget lunar (lei, opțional)';
+
+  @override
+  String get monthlyBudgetHelp =>
+      'Primești un avertisment la 80% și la depășire.';
+
+  @override
+  String recategorized(Object count) {
+    return 'Am recategorisit $count tranzacții.';
+  }
+
+  @override
+  String get reapply => 'Re-aplică';
+
+  @override
+  String get rule => 'Regulă';
+
+  @override
+  String get searchRulesHint => 'Caută text sau categorie';
+
+  @override
+  String get rulesHelp =>
+      'Dacă descrierea tranzacției conține textul (cuvânt întreg, fără diacritice), tranzacția primește categoria. Regulile tale au prioritate peste cele implicite.';
+
+  @override
+  String get ruleYours => 'regula ta';
+
+  @override
+  String get ruleDefault => 'implicită';
+
+  @override
+  String priority(Object value) {
+    return 'prioritate $value';
+  }
+
+  @override
+  String get newRule => 'Regulă nouă';
+
+  @override
+  String get editRule => 'Editează regula';
+
+  @override
+  String get searchedText => 'Textul căutat';
+
+  @override
+  String get searchedTextHint => 'ex. DECATHLON';
+
+  @override
+  String get regexAdvanced => 'Expresie regulată (avansat)';
+
+  @override
+  String get invalidRegex => 'Expresie regulată invalidă.';
+
+  @override
+  String get onlySelectedMonth => 'Doar luna selectată';
+
+  @override
+  String get allMonths => 'Toate lunile';
+
+  @override
+  String get searchTxnHint => 'Caută comerciant, descriere, notă…';
+
+  @override
+  String errorMessage(Object error) {
+    return 'Eroare: $error';
+  }
+
+  @override
+  String get noTransactionsYet => 'Nicio tranzacție încă';
+
+  @override
+  String get noTransactionsHelpDesktop =>
+      'Importă extrasul PDF din aplicația maib.';
+
+  @override
+  String get noTransactionsHelpPhone =>
+      'Importă extrasul PDF din aplicația maib sau activează citirea notificărilor din Setări.';
+
+  @override
+  String get importPdf => 'Importă extras PDF';
+
+  @override
+  String get nothingFound => 'Nimic găsit';
+
+  @override
+  String get changeMonthFilterSearch => 'Schimbă luna, filtrul sau căutarea.';
+
+  @override
+  String txnCount(Object count) {
+    return '$count tranzacții';
+  }
+
+  @override
+  String get netBalance => 'Sold net';
+
+  @override
+  String get importFromMaibHelp => 'Din aplicația maib: Cont → Extras → PDF';
+
+  @override
+  String get addManually => 'Adaugă manual';
+
+  @override
+  String get addManuallyHint => 'Ex. o plată cash';
+
+  @override
+  String get fromNotificationTooltip =>
+      'Din notificare (se confirmă la importul extrasului)';
+
+  @override
+  String get addedManually => 'Adăugată manual';
+
+  @override
+  String get filterByCategory => 'Filtrează după categorie';
+
+  @override
+  String get allCategories => 'Toate categoriile';
+
+  @override
+  String get fillMerchantAmount => 'Completează comerciantul și suma.';
+
+  @override
+  String ruleSavedRecategorized(Object count) {
+    return 'Regulă salvată; am recategorisit încă $count tranzacții.';
+  }
+
+  @override
+  String get deleteTxnTitle => 'Ștergi tranzacția?';
+
+  @override
+  String get deleteTxnMessage =>
+      'Tranzacția va fi ștearsă de pe toate dispozitivele.';
+
+  @override
+  String get newTxn => 'Tranzacție nouă';
+
+  @override
+  String get txnDetails => 'Detalii tranzacție';
+
+  @override
+  String get merchant => 'Comerciant';
+
+  @override
+  String get expense => 'Cheltuială';
+
+  @override
+  String get incomeSingle => 'Venit';
+
+  @override
+  String get amountLei => 'Sumă (lei)';
+
+  @override
+  String rememberMerchant(Object category, Object pattern) {
+    return 'Ține minte: „$pattern” → $category';
+  }
+
+  @override
+  String get rememberMerchantHelp =>
+      'Se aplică și tranzacțiilor viitoare și celor necategorisite manual.';
+
+  @override
+  String get noteOptional => 'Notă (opțional)';
+
+  @override
+  String get welcome => 'Bun venit!';
+
+  @override
+  String get welcomeMessage =>
+      'Începe prin a importa extrasul de cont PDF din aplicația maib. Aplicația va împărți automat cheltuielile pe categorii.';
+
+  @override
+  String reportReady(Object month) {
+    return 'Raportul pentru $month e gata';
+  }
+
+  @override
+  String get reportReadySubtitle =>
+      'Vezi unde ai cheltuit și cum poți economisi.';
+
+  @override
+  String get spendingByCategory => 'Cheltuieli pe categorii';
+
+  @override
+  String get noSpendingThisMonth => 'Nicio cheltuială în această lună.';
+
+  @override
+  String get topMerchants => 'Top comercianți';
+
+  @override
+  String paymentsCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count plăți',
+      one: '1 plată',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String average(Object amount) {
+    return 'medie $amount';
+  }
+
+  @override
+  String get expenses => 'Cheltuieli';
+
+  @override
+  String comparedTo(Object period) {
+    return 'față de $period';
+  }
+
+  @override
+  String get incomeHint => 'cashback, salariu…';
+
+  @override
+  String get threeMonths => '3 luni';
+
+  @override
+  String get noData => 'Nu sunt date';
+
+  @override
+  String get noDataStatsHelp =>
+      'Importă cel puțin un extras ca să vezi statistici.';
+
+  @override
+  String get monthlySpending => 'Cheltuieli lunare';
+
+  @override
+  String comparison(Object current, Object previous) {
+    return 'Comparație $current vs $previous';
+  }
+
+  @override
+  String get total => 'Total';
+
+  @override
+  String get carFuel => 'Automobil – combustibil';
+
+  @override
+  String refuelsCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count alimentări',
+      one: '1 alimentare',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String insightsIntro(Object month) {
+    return 'Analiza pentru $month, pe baza regulilor locale (datele nu părăsesc dispozitivul).';
+  }
+
+  @override
+  String get aiSectionTitle => 'Sfaturi AI (Claude)';
+
+  @override
+  String get aiNoKeyHelp =>
+      'Adaugă o cheie API Anthropic în Setări → Sfaturi AI ca să primești și o analiză personalizată. Se trimit doar totaluri pe categorii și numele comercianților, fără numere de cont sau card.';
+
+  @override
+  String get aiSendHelp =>
+      'Trimite totalurile pe categorii din ultimele 4 luni și primești un plan personalizat de economisire.';
+
+  @override
+  String get askAi => 'Cere sfaturi AI';
+
+  @override
+  String get regenerate => 'Generează din nou';
+
+  @override
+  String possibleSaving(Object amount) {
+    return 'Economie posibilă: ~$amount/lună';
+  }
+
+  @override
+  String get insNoSpendingTitle => 'Nicio cheltuială în această lună';
+
+  @override
+  String get insNoSpendingMsg =>
+      'Importă extrasul maib sau activează citirea notificărilor ca să primești sfaturi.';
+
+  @override
+  String get insInProgressTitle => 'Luna e în desfășurare';
+
+  @override
+  String insInProgressMsg(Object days, Object projected, Object spent) {
+    return 'Până acum ai cheltuit $spent în $days zile. La ritmul actual, luna se va încheia la aproximativ $projected.';
+  }
+
+  @override
+  String get insMoreTitle => 'Ai cheltuit mai mult decât de obicei';
+
+  @override
+  String insMoreMsg(
+    Object avg,
+    Object diff,
+    Object months,
+    Object pct,
+    Object total,
+  ) {
+    return 'Total $total, cu $diff ($pct%) peste media ultimelor $months luni ($avg).';
+  }
+
+  @override
+  String get insLessTitle => 'Bravo, ai cheltuit mai puțin';
+
+  @override
+  String insLessMsg(Object avg, Object diff, Object months, Object total) {
+    return 'Total $total, cu $diff sub media ultimelor $months luni ($avg).';
+  }
+
+  @override
+  String insCatUpMsg(Object avg, Object category, Object saving, Object spent) {
+    return 'Ai cheltuit $spent pe $category, față de o medie de $avg. Dacă revii la nivelul obișnuit, economisești $saving.';
+  }
+
+  @override
+  String insTopSecond(Object amount, Object category) {
+    return ', urmată de $category ($amount)';
+  }
+
+  @override
+  String get insTopTitle => 'Unde se duc cei mai mulți bani';
+
+  @override
+  String insTopMsg(Object amount, Object category, Object pct, Object second) {
+    return '$category: $amount ($pct% din cheltuieli)$second.';
+  }
+
+  @override
+  String insRestTitle(Object amount) {
+    return 'Mâncatul în oraș: $amount';
+  }
+
+  @override
+  String insRestMsg(Object count, Object saving) {
+    return '$count comenzi/vizite la restaurante, cafenele și livrări. Dacă jumătate din ele le înlocuiești cu mâncare gătită acasă, poți economisi în jur de $saving pe lună.';
+  }
+
+  @override
+  String insFoodTitle(Object count) {
+    return '$count drumuri la magazin într-o lună';
+  }
+
+  @override
+  String insFoodMsg(
+    Object avg,
+    Object count,
+    Object merchant,
+    Object saving,
+    Object total,
+    Object visits,
+  ) {
+    return 'Ai cumpărat produse de $visits ori ($total; cel mai des la $merchant, $count ori, în medie $avg). Cumpărăturile mici și dese aduc multe achiziții impulsive. O listă și 1–2 cumpărături mari pe săptămână pot reduce suma cu 10–15% (~$saving).';
+  }
+
+  @override
+  String insFuelTitle(Object count, Object total) {
+    return 'Combustibil: $count alimentări, $total';
+  }
+
+  @override
+  String insFuelMsg(Object avg, num stations) {
+    String _temp0 = intl.Intl.pluralLogic(
+      stations,
+      locale: localeName,
+      other: '$stations benzinării diferite.',
+      one: '1 benzinărie.',
+    );
+    return 'În medie $avg per alimentare, la $_temp0';
+  }
+
+  @override
+  String get insFuelSmall =>
+      'Alimentările mici și dese îți iau timp și te expun la cumpărături din magazinul benzinăriei.';
+
+  @override
+  String insFuelLoyalty(Object saving) {
+    return 'Alege o singură rețea și folosește cardul ei de fidelitate (reducerile sunt de obicei 3–5%, ~$saving).';
+  }
+
+  @override
+  String insSubsTitle(Object amount) {
+    return 'Abonamente: $amount/lună';
+  }
+
+  @override
+  String insSubsMsg(Object list, Object yearly) {
+    return 'Plăți care se repetă în fiecare lună: $list. Pe an înseamnă $yearly. Verifică dacă le folosești pe toate și dacă există planuri de familie sau anuale mai ieftine.';
+  }
+
+  @override
+  String insFxTitle(Object amount) {
+    return 'Plăți în valută: $amount';
+  }
+
+  @override
+  String get insFxMsg =>
+      'La plățile în EUR/USD banca aplică un curs de conversie mai slab (de obicei 1–3% în plus). Pentru abonamente, vezi dacă poți plăti în lei sau cu un card în valuta respectivă.';
+
+  @override
+  String insGamblingTitle(Object amount) {
+    return 'Jocuri de noroc: $amount';
+  }
+
+  @override
+  String insGamblingMsg(Object amount) {
+    return 'Banii cheltuiți pe pariuri și jocuri de noroc sunt, statistic, pierduți. Stabilește o limită lunară fixă sau renunță: ar fi o economie directă de $amount.';
+  }
+
+  @override
+  String get insPenaltyTitle => 'Ai plătit penalități/dobândă de restanță';
+
+  @override
+  String insPenaltyMsg(Object amount) {
+    return 'Total $amount pentru întârzieri la credit. Setează o plată automată sau un memento cu 2–3 zile înainte de scadență, ca să eviți costurile de restanță.';
+  }
+
+  @override
+  String insFeesTitle(Object amount) {
+    return 'Comisioane bancare: $amount';
+  }
+
+  @override
+  String get insFeesMsg =>
+      'Ai plătit comision (de ex. la retragerea de numerar în valută). Retrage în lei de la bancomatele propriei bănci sau plătește direct cu cardul ca să eviți comisionul.';
+
+  @override
+  String insCashTitle(Object amount) {
+    return 'Numerar retras: $amount';
+  }
+
+  @override
+  String get insCashMsg =>
+      'Ce cheltuiești din numerar nu apare în analiză. Plătește cu cardul cât se poate, ca să vezi exact unde se duc banii.';
+
+  @override
+  String insBudgetOverTitle(Object category) {
+    return 'Buget depășit: $category';
+  }
+
+  @override
+  String insBudgetOverMsg(Object budget, Object pct, Object spent) {
+    return 'Ai cheltuit $spent din bugetul de $budget ($pct%).';
+  }
+
+  @override
+  String insBudgetNearTitle(Object category) {
+    return 'Aproape de buget: $category';
+  }
+
+  @override
+  String insBudgetNearMsg(Object budget, Object pct, Object spent) {
+    return '$spent din $budget ($pct%).';
+  }
+
+  @override
+  String get insSmallTitle => 'Cheltuielile mici se adună';
+
+  @override
+  String insSmallMsg(Object count, Object pct, Object total) {
+    return '$count plăți sub 100 lei au însumat $total ($pct% din total). Încearcă „regula de 24 de ore” pentru cumpărăturile neplanificate.';
+  }
+
+  @override
+  String insSavingTitle(Object amount) {
+    return 'Potențial de economisire: ~$amount/lună';
+  }
+
+  @override
+  String insSavingMsg(Object yearly) {
+    return 'Suma estimată din sfaturile de mai jos. Chiar și jumătate din ea înseamnă $yearly pe an.';
+  }
+
+  @override
+  String get aiErrNoKey => 'Nu este setată cheia API Anthropic (Setări → AI).';
+
+  @override
+  String aiErrApi(Object code, Object message) {
+    return 'Eroare API ($code): $message';
+  }
+
+  @override
+  String get aiErrRefusal =>
+      'Modelul a refuzat cererea. Încearcă din nou mai târziu.';
+
+  @override
+  String get aiErrEmpty => 'Răspuns gol de la API.';
+
+  @override
+  String get pickStatement => 'Alege extrasul maib (PDF)';
+
+  @override
+  String get importing => 'Se importă extrasul…';
+
+  @override
+  String importFileResult(Object added, Object period, Object skipped) {
+    return '$period: $added noi, $skipped existente';
+  }
+
+  @override
+  String get importDone => 'Import terminat';
+
+  @override
+  String importNew(Object count) {
+    return 'Tranzacții noi: $count';
+  }
+
+  @override
+  String importSkipped(Object count) {
+    return 'Deja existente (ignorate): $count';
+  }
+
+  @override
+  String importMerged(Object count) {
+    return 'Înlocuite din notificări: $count';
+  }
+
+  @override
+  String addedTxns(Object count) {
+    return 'Am adăugat $count tranzacții.';
+  }
+
+  @override
+  String get syncErrBusy => 'Sincronizarea rulează deja.';
+
+  @override
+  String get syncErrNotPaired => 'Telefonul nu este asociat cu PC-ul.';
+
+  @override
+  String get syncErrNoResponse =>
+      'PC-ul nu răspunde. Verifică să fie pornită aplicația pe PC și ca telefonul să fie în aceeași rețea Wi-Fi.';
+
+  @override
+  String get syncErrBadToken =>
+      'Codul de asociere nu mai e valid. Scanează din nou codul QR de pe PC.';
+
+  @override
+  String syncErrServer(Object body, Object code) {
+    return 'Eroare server ($code): $body';
+  }
+
+  @override
+  String get syncing => 'Se sincronizează…';
+
+  @override
+  String syncedWithPc(Object pulled, Object pushed) {
+    return 'Sincronizat cu PC-ul ($pushed trimise, $pulled primite)';
+  }
+
+  @override
+  String fxNoteApprox(Object currency) {
+    return 'Sumă în $currency; se corectează la importul extrasului.';
+  }
+
+  @override
+  String get pdfNoText => 'PDF-ul nu conține text.';
+
+  @override
+  String get notMaibStatement =>
+      'Fișierul nu pare a fi un extras de cont maib.';
+
+  @override
+  String noTableHeader(Object page) {
+    return 'Nu am găsit capul de tabel pe pagina $page.';
+  }
+
+  @override
+  String rowSkipped(Object error, Object row) {
+    return 'Rând ignorat ($row): $error';
+  }
+}

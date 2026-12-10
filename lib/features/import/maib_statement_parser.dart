@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import '../../core/text_utils.dart';
+import '../../l10n/l10n.dart';
 
 /// Un cuvânt extras din PDF, cu poziția lui pe pagină.
 class PdfWord {
@@ -117,13 +118,12 @@ class MaibStatementParser {
 
   ParsedStatement parse(List<PdfWord> words) {
     if (words.isEmpty) {
-      throw StatementFormatException('PDF-ul nu conține text.');
+      throw StatementFormatException(tr.pdfNoText);
     }
     final lines = _groupLines(words);
     final fullText = lines.map((l) => l.text).join('\n');
     if (!looksLikeMaib(fullText)) {
-      throw StatementFormatException(
-          'Fișierul nu pare a fi un extras de cont maib.');
+      throw StatementFormatException(tr.notMaibStatement);
     }
 
     final warnings = <String>[];
@@ -214,8 +214,7 @@ class MaibStatementParser {
       }
       final boundary = amountColumnByPage[a.line.page] ?? lastBoundary;
       if (boundary == null) {
-        warnings.add('Nu am găsit capul de tabel pe pagina '
-            '${a.line.page + 1}.');
+        warnings.add(tr.noTableHeader(a.line.page + 1));
         continue;
       }
       lastBoundary = boundary;
@@ -224,7 +223,7 @@ class MaibStatementParser {
             section, cardLast4, currency);
         out.addAll(txns);
       } on FormatException catch (e) {
-        warnings.add('Rând ignorat (${a.line.text}): ${e.message}');
+        warnings.add(tr.rowSkipped(a.line.text, e.message));
       }
     }
 

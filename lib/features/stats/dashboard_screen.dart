@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/db/database.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
+import '../../l10n/l10n.dart';
+import '../categories/defaults.dart';
 import '../../ui/common.dart';
 import '../import/import_actions.dart';
 import '../transactions/transactions_screen.dart';
@@ -24,24 +26,23 @@ class DashboardScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Panou'),
+        title: Text(tr.navDashboard),
         actions: const [MonthSelector(), SizedBox(width: 8)],
       ),
       body: txns.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Eroare: $e')),
+        error: (e, _) => Center(child: Text(tr.errorMessage('$e'))),
         data: (all) {
           if (stats == null) return const Center(child: CircularProgressIndicator());
           if (all.isEmpty) {
             return EmptyState(
               icon: Icons.account_balance_wallet,
-              title: 'Bun venit!',
-              message: 'Începe prin a importa extrasul de cont PDF din aplicația '
-                  'maib. Aplicația va împărți automat cheltuielile pe categorii.',
+              title: tr.welcome,
+              message: tr.welcomeMessage,
               action: FilledButton.icon(
                 onPressed: () => pickAndImportStatement(context, ref),
                 icon: const Icon(Icons.upload_file),
-                label: const Text('Importă extras PDF'),
+                label: Text(tr.importPdf),
               ),
             );
           }
@@ -52,6 +53,10 @@ class DashboardScreen extends ConsumerWidget {
               month.year == now.year &&
               month.month == now.month &&
               prev.expenseCount > 0;
+          // Luna aleasă nu are nicio tranzacție, dar există date în alte luni.
+          final monthEmpty =
+              !all.any((t) => !t.date.isBefore(month) && t.date.isBefore(nextMonth(month)));
+          final latest = all.first.date; // lista e ordonată descrescător
 
           return ListView(
             padding: const EdgeInsets.only(bottom: 24),
@@ -71,14 +76,26 @@ class DashboardScreen extends ConsumerWidget {
                             overflow: TextOverflow.ellipsis)),
                   ]),
                 ),
+              if (monthEmpty)
+                Card(
+                  margin: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+                  color: Theme.of(context).colorScheme.secondaryContainer,
+                  child: ListTile(
+                    leading: const Icon(Icons.history),
+                    title: Text(tr.noDataThisMonth),
+                    subtitle: Text(tr.goToLatestMonth(monthYear(latest))),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => ref.read(selectedMonthProvider.notifier).set(latest),
+                  ),
+                ),
               if (showReportBanner)
                 Card(
                   margin: const EdgeInsets.fromLTRB(12, 8, 12, 6),
                   color: Theme.of(context).colorScheme.primaryContainer,
                   child: ListTile(
                     leading: const Icon(Icons.lightbulb),
-                    title: Text('Raportul pentru ${monthName(prevMonth(month))} e gata'),
-                    subtitle: const Text('Vezi unde ai cheltuit și cum poți economisi.'),
+                    title: Text(tr.reportReady(monthName(prevMonth(month)))),
+                    subtitle: Text(tr.reportReadySubtitle),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () {
                       ref.read(selectedMonthProvider.notifier).previous();
@@ -95,12 +112,11 @@ class DashboardScreen extends ConsumerWidget {
                 partial: month.year == now.year && month.month == now.month,
               ),
               SectionCard(
-                title: 'Cheltuieli pe categorii',
+                title: tr.spendingByCategory,
                 child: cur.spent <= 0
-                    ? const Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Text('Nicio cheltuială în această lună.',
-                            textAlign: TextAlign.center))
+                    ? Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(tr.noSpendingThisMonth, textAlign: TextAlign.center))
                     : _CategoryBreakdown(
                         summary: cur,
                         stats: stats,
@@ -112,7 +128,7 @@ class DashboardScreen extends ConsumerWidget {
               ),
               if (cur.merchants.isNotEmpty)
                 SectionCard(
-                  title: 'Top comercianți',
+                  title: tr.topMerchants,
                   child: Column(children: [
                     for (final m in cur.merchants.take(7))
                       ListTile(
@@ -120,8 +136,8 @@ class DashboardScreen extends ConsumerWidget {
                         contentPadding: EdgeInsets.zero,
                         leading: CategoryAvatar(stats.categories[m.categoryId], size: 32),
                         title: Text(m.merchant),
-                        subtitle: Text('${m.count} ${m.count == 1 ? 'plată' : 'plăți'}'
-                            ' · medie ${money(m.average)}'),
+                        subtitle: Text(
+                            '${tr.paymentsCount(m.count)} · ${tr.average(money(m.average))}'),
                         trailing: Text(money(m.amount),
                             style: const TextStyle(fontWeight: FontWeight.w600)),
                       ),
@@ -179,18 +195,18 @@ class _SummaryRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: Row(children: [
         tile(
-          'Cheltuieli',
+          tr.expenses,
           money(cur.spent, short: true),
           icon: Icons.shopping_bag,
           sub: diff == null
-              ? '${cur.expenseCount} plăți'
-              : '${diff >= 0 ? '▲' : '▼'} ${diff.abs().toStringAsFixed(0)}% față de '
-                  '${partial ? '1–${DateTime.now().day} ' : ''}${monthShort(prev.month)}',
+              ? tr.paymentsCount(cur.expenseCount)
+              : '${diff >= 0 ? '▲' : '▼'} ${diff.abs().toStringAsFixed(0)}% '
+                  '${tr.comparedTo('${partial ? '1–${DateTime.now().day} ' : ''}${monthShort(prev.month)}')}',
           subColor: diff == null ? null : (diff > 0 ? scheme.error : Colors.green.shade600),
         ),
-        tile('Venituri', money(cur.income, short: true),
-            icon: Icons.trending_up, sub: 'cashback, salariu…'),
-        tile('Transferuri', money(cur.transfersIn - cur.transfersOut, short: true),
+        tile(tr.catIncome, money(cur.income, short: true),
+            icon: Icons.trending_up, sub: tr.incomeHint),
+        tile(tr.catTransfer, money(cur.transfersIn - cur.transfersOut, short: true),
             icon: Icons.swap_horiz,
             sub: '+${money(cur.transfersIn, short: true)} / '
                 '-${money(cur.transfersOut, short: true)}'),
@@ -288,7 +304,7 @@ class _CategoryBreakdownState extends State<_CategoryBreakdown> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Expanded(
-                  child: Text(c?.name ?? 'Altele',
+                  child: Text(c?.label ?? tr.catOther,
                       style: TextStyle(fontWeight: isRoot ? FontWeight.w600 : null)),
                 ),
                 Text(money(value), style: const TextStyle(fontWeight: FontWeight.w600)),

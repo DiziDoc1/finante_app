@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/db/database.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/common.dart';
 import '../stats/stats_service.dart';
 import 'ai_advisor.dart';
@@ -41,7 +42,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sfaturi'),
+        title: Text(tr.navInsights),
         actions: const [MonthSelector(), SizedBox(width: 8)],
       ),
       body: (txns == null || stats == null)
@@ -57,8 +58,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                   child: Text(
-                    'Analiza pentru ${monthYear(month)}, pe baza regulilor locale '
-                    '(datele nu părăsesc dispozitivul).',
+                    tr.insightsIntro(monthYear(month)),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
@@ -73,15 +73,12 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       List<Insight> local) {
     final answer = _aiAnswers[month];
     return SectionCard(
-      title: 'Sfaturi AI (Claude)',
+      title: tr.aiSectionTitle,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (_hasKey == false)
-          const Text('Adaugă o cheie API Anthropic în Setări → Sfaturi AI ca să primești '
-              'și o analiză personalizată. Se trimit doar totaluri pe categorii și '
-              'numele comercianților, fără numere de cont sau card.')
+          Text(tr.aiNoKeyHelp)
         else ...[
-          const Text('Trimite totalurile pe categorii din ultimele 4 luni și primești '
-              'un plan personalizat de economisire.'),
+          Text(tr.aiSendHelp),
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerLeft,
@@ -106,7 +103,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                   ? const SizedBox(
                       width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.auto_awesome),
-              label: Text(answer == null ? 'Cere sfaturi AI' : 'Generează din nou'),
+              label: Text(answer == null ? tr.askAi : tr.regenerate),
             ),
           ),
         ],
@@ -181,7 +178,7 @@ class _InsightCard extends StatelessWidget {
                   child: Chip(
                     visualDensity: VisualDensity.compact,
                     avatar: const Icon(Icons.savings, size: 16),
-                    label: Text('Economie posibilă: ~${money(insight.potentialSaving!)}/lună'),
+                    label: Text(tr.possibleSaving(money(insight.potentialSaving!))),
                   ),
                 ),
             ]),

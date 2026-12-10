@@ -5,12 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/background.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/common.dart';
 
 /// Alege unul sau mai multe extrase PDF și le importă.
 Future<void> pickAndImportStatement(BuildContext context, WidgetRef ref) async {
   final files = await FilePicker.pickFiles(
-    dialogTitle: 'Alege extrasul maib (PDF)',
+    dialogTitle: tr.pickStatement,
     type: FileType.custom,
     allowedExtensions: const ['pdf'],
   );
@@ -18,15 +19,16 @@ Future<void> pickAndImportStatement(BuildContext context, WidgetRef ref) async {
 
   final importer = ref.read(importServiceProvider);
   var added = 0, skipped = 0, merged = 0;
+  DateTime? newest; // ultima zi acoperită de extrasele importate
   final messages = <String>[];
   showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => const AlertDialog(
+    builder: (_) => AlertDialog(
       content: Row(children: [
         CircularProgressIndicator(),
         SizedBox(width: 20),
-        Expanded(child: Text('Se importă extrasul…')),
+        Expanded(child: Text(tr.importing)),
       ]),
     ),
   );
@@ -41,7 +43,10 @@ Future<void> pickAndImportStatement(BuildContext context, WidgetRef ref) async {
         final period = r.periodStart != null && r.periodEnd != null
             ? '${dateShort(r.periodStart!)} – ${dateShort(r.periodEnd!)}'
             : f.name;
-        messages.add('$period: ${r.added} noi, ${r.skippedDuplicates} existente');
+        messages.add(tr.importFileResult(period, r.added, r.skippedDuplicates));
+        final last = r.periodEnd ??
+            (r.added + r.skippedDuplicates > 0 ? await _latest(ref) : null);
+        if (last != null && (newest == null || last.isAfter(newest))) newest = last;
         messages.addAll(r.warnings);
       } catch (e) {
         messages.add('${f.name}: $e');
@@ -54,19 +59,27 @@ Future<void> pickAndImportStatement(BuildContext context, WidgetRef ref) async {
     // Trimite imediat pe PC.
     ref.read(backgroundProvider).syncNow();
   }
+  // Datele importate pot fi din luni trecute: deschidem luna lor, altfel
+  // ecranele (filtrate pe luna curentă) par goale.
+  if (newest != null) ref.read(selectedMonthProvider.notifier).set(newest);
   if (!context.mounted) return;
   await showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Import terminat'),
+      title: Text(tr.importDone),
       content: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Tranzacții noi: $added'),
-            Text('Deja existente (ignorate): $skipped'),
-            if (merged > 0) Text('Înlocuite din notificări: $merged'),
+            Text(tr.importNew(added)),
+            Text(tr.importSkipped(skipped)),
+            if (merged > 0) Text(tr.importMerged(merged)),
+            if (newest != null) ...[
+              const SizedBox(height: 8),
+              Text(tr.movedToMonth(monthYear(newest)),
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+            ],
             const SizedBox(height: 12),
             for (final m in messages)
               Padding(
@@ -76,10 +89,12 @@ Future<void> pickAndImportStatement(BuildContext context, WidgetRef ref) async {
           ],
         ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr.ok))],
     ),
   );
   if (added > 0 && context.mounted) {
-    showSnack(context, 'Am adăugat $added tranzacții.');
+    showSnack(context, tr.addedTxns(added));
   }
 }
+
+Future<DateTime?> _latest(WidgetRef ref) => ref.read(dbProvider).latestTransactionDate();

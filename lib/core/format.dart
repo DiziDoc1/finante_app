@@ -1,35 +1,26 @@
 import 'package:intl/intl.dart';
 
-final _money = NumberFormat.decimalPatternDigits(locale: 'ro', decimalDigits: 2);
-final _moneyShort = NumberFormat.decimalPatternDigits(locale: 'ro', decimalDigits: 0);
+import '../l10n/l10n.dart';
 
-/// 1234.5 → "1.234,50 lei"
+/// 1234.5 → "1.234,50 lei" (separatorii depind de limba aleasă)
 String money(double v, {String currency = 'MDL', bool short = false}) {
-  final s = (short ? _moneyShort : _money).format(v);
-  return currency == 'MDL' ? '$s lei' : '$s $currency';
+  final s = NumberFormat.decimalPatternDigits(
+          locale: currentLang, decimalDigits: short ? 0 : 2)
+      .format(v);
+  return currency == 'MDL' ? '$s ${tr.currencyLei}' : '$s $currency';
 }
 
-const _months = [
-  'ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie',
-  'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'
-];
-const _monthsShort = [
-  'ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct',
-  'nov', 'dec'
-];
-const _weekdays = ['luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă',
-  'duminică'];
-
-String monthName(DateTime d) => _months[d.month - 1];
+String monthName(DateTime d) => DateFormat('LLLL', currentLang).format(d);
 String monthYear(DateTime d) => '${_cap(monthName(d))} ${d.year}';
-String monthShort(DateTime d) => _monthsShort[d.month - 1];
+String monthShort(DateTime d) =>
+    DateFormat('LLL', currentLang).format(d).replaceAll('.', '');
 
 /// "18 noiembrie 2026"
-String dayLong(DateTime d) => '${d.day} ${monthName(d)} ${d.year}';
+String dayLong(DateTime d) => DateFormat('d MMMM y', currentLang).format(d);
 
-/// "marți, 18 noiembrie"
+/// "Marți, 18 noiembrie"
 String dayHeader(DateTime d) =>
-    '${_cap(_weekdays[d.weekday - 1])}, ${d.day} ${monthName(d)}';
+    _cap(DateFormat('EEEE, d MMMM', currentLang).format(d));
 
 String dateShort(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';

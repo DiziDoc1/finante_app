@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/providers.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/common.dart';
 import '../categories/categories_screen.dart';
 import '../categories/rules_screen.dart';
@@ -17,26 +18,26 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Setări')),
+      appBar: AppBar(title: Text(tr.navSettings)),
       body: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+        const _LanguageSection(),
         if (isDesktop) const DesktopSyncSection() else const PhoneSyncSection(),
         if (NotificationBridge.supported) const NotificationsSection(),
         SectionCard(
-          title: 'Date',
+          title: tr.settingsData,
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
           child: Column(children: [
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.upload_file),
-              title: const Text('Importă extras maib (PDF)'),
-              subtitle: const Text('Poți selecta mai multe luni deodată. Re-importul '
-                  'aceluiași extras nu creează dubluri.'),
+              title: Text(tr.importStatementTitle),
+              subtitle: Text(tr.importStatementSubtitle),
               onTap: () => pickAndImportStatement(context, ref),
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.category),
-              title: const Text('Categorii și bugete'),
+              title: Text(tr.categoriesAndBudgets),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context)
                   .push(MaterialPageRoute(builder: (_) => const CategoriesScreen())),
@@ -44,8 +45,8 @@ class SettingsScreen extends ConsumerWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.rule),
-              title: const Text('Reguli de categorizare'),
-              subtitle: const Text('Ce cuvinte duc la ce categorie'),
+              title: Text(tr.categoryRules),
+              subtitle: Text(tr.categoryRulesSubtitle),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context)
                   .push(MaterialPageRoute(builder: (_) => const RulesScreen())),
@@ -55,15 +56,40 @@ class SettingsScreen extends ConsumerWidget {
         const _AiKeySection(),
         if (isDesktop)
           SectionCard(
-            title: 'Despre',
+            title: tr.settingsAbout,
             child: FutureBuilder(
               future: getApplicationSupportDirectory(),
               builder: (_, s) => SelectableText(
-                'Baza de date: ${s.data?.path ?? '…'}\\finante.sqlite\n'
-                'Fă o copie a acestui fișier ca backup.',
+                tr.settingsDbPath('${s.data?.path ?? '…'}\\finante.sqlite'),
               ),
             ),
           ),
+      ]),
+    );
+  }
+}
+
+class _LanguageSection extends ConsumerWidget {
+  const _LanguageSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = ref.watch(localeProvider);
+    return SectionCard(
+      title: tr.language,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(tr.languageSubtitle),
+        const SizedBox(height: 12),
+        SegmentedButton<String>(
+          segments: [
+            for (final l in appLocales)
+              ButtonSegment(value: l.languageCode, label: Text(localeNames[l.languageCode]!)),
+          ],
+          selected: {current.languageCode},
+          onSelectionChanged: (s) => ref
+              .read(localeProvider.notifier)
+              .set(appLocales.firstWhere((l) => l.languageCode == s.first)),
+        ),
       ]),
     );
   }
@@ -93,25 +119,22 @@ class _AiKeySectionState extends ConsumerState<_AiKeySection> {
   @override
   Widget build(BuildContext context) {
     return SectionCard(
-      title: 'Sfaturi AI (opțional)',
+      title: tr.aiTitle,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('Cu o cheie API Anthropic (console.anthropic.com), ecranul Sfaturi '
-            'poate cere de la Claude un plan personalizat de economisire. Se trimit '
-            'doar totaluri pe categorii și nume de comercianți. Costul este de câțiva '
-            'cenți per analiză.'),
+        Text(tr.aiDescription),
         const SizedBox(height: 12),
         Row(children: [
           Icon(_hasKey == true ? Icons.key : Icons.key_off,
               color: _hasKey == true ? Colors.green : null),
           const SizedBox(width: 8),
-          Expanded(child: Text(_hasKey == true ? 'Cheie salvată' : 'Nicio cheie')),
+          Expanded(child: Text(_hasKey == true ? tr.aiKeySaved : tr.aiNoKey)),
           if (_hasKey == true)
             TextButton(
               onPressed: () async {
                 await ref.read(aiAdvisorProvider).setApiKey(null);
                 await _load();
               },
-              child: const Text('Șterge'),
+              child: Text(tr.delete),
             ),
           FilledButton.tonal(
             onPressed: () async {
@@ -119,26 +142,26 @@ class _AiKeySectionState extends ConsumerState<_AiKeySection> {
               final v = await showDialog<String>(
                 context: context,
                 builder: (ctx) => AlertDialog(
-                  title: const Text('Cheie API Anthropic'),
+                  title: Text(tr.aiKeyDialogTitle),
                   content: TextField(
                     controller: c,
                     obscureText: true,
                     decoration: const InputDecoration(hintText: 'sk-ant-…'),
                   ),
                   actions: [
-                    TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Anulează')),
+                    TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr.cancel)),
                     FilledButton(
-                        onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Salvează')),
+                        onPressed: () => Navigator.pop(ctx, c.text), child: Text(tr.save)),
                   ],
                 ),
               );
               if (v != null && v.trim().isNotEmpty) {
                 await ref.read(aiAdvisorProvider).setApiKey(v);
                 await _load();
-                if (context.mounted) showSnack(context, 'Cheia a fost salvată în siguranță.');
+                if (context.mounted) showSnack(context, tr.aiKeySavedSnack);
               }
             },
-            child: Text(_hasKey == true ? 'Schimbă' : 'Adaugă cheie'),
+            child: Text(_hasKey == true ? tr.change : tr.aiAddKey),
           ),
         ]),
       ]),

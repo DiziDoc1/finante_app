@@ -9,6 +9,7 @@ import '../../core/background.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../core/sync/sync_server.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/common.dart';
 
 /// Pe PC: starea serverului și codul QR pentru asociere.
@@ -49,20 +50,18 @@ class _DesktopSyncSectionState extends ConsumerState<DesktopSyncSection> {
     final server = ref.watch(syncServerProvider);
     final info = _info;
     return SectionCard(
-      title: 'Sincronizare cu telefonul',
+      title: tr.syncWithPhone,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: Icon(server.running ? Icons.cloud_done : Icons.cloud_off,
               color: server.running ? Colors.green : Theme.of(context).colorScheme.error),
-          title: Text(server.running
-              ? 'Serverul rulează pe portul ${server.port}'
-              : 'Serverul este oprit'),
+          title: Text(server.running ? tr.serverRunning(server.port) : tr.serverStopped),
           subtitle: Text([
-            if (info != null && info.hosts.isNotEmpty) 'Adrese: ${info.hosts.join(', ')}',
+            if (info != null && info.hosts.isNotEmpty) tr.addresses(info.hosts.join(', ')),
             if (server.lastSyncAt != null)
-              'Ultima sincronizare: ${dateTime(server.lastSyncAt!)}'
-                  '${server.lastClient != null ? ' (${server.lastClient})' : ''}',
+              tr.lastSync(dateTime(server.lastSyncAt!)) +
+                  (server.lastClient != null ? ' (${server.lastClient})' : ''),
           ].join('\n')),
           trailing: server.running
               ? null
@@ -75,18 +74,16 @@ class _DesktopSyncSectionState extends ConsumerState<DesktopSyncSection> {
                     }
                     setState(() {});
                   },
-                  child: const Text('Pornește')),
+                  child: Text(tr.start)),
         ),
         const SizedBox(height: 8),
-        const Text('Pe telefon: Setări → Sincronizare → Scanează codul QR. Telefonul '
-            'și PC-ul trebuie să fie în aceeași rețea Wi-Fi. La prima pornire, Windows '
-            'poate cere permisiunea în Firewall: alege „Rețele private”.'),
+        Text(tr.syncDesktopHelp),
         const SizedBox(height: 12),
         Row(children: [
           FilledButton.tonalIcon(
             onPressed: () => setState(() => _showQr = !_showQr),
             icon: const Icon(Icons.qr_code),
-            label: Text(_showQr ? 'Ascunde codul QR' : 'Arată codul QR'),
+            label: Text(_showQr ? tr.hideQr : tr.showQr),
           ),
           const SizedBox(width: 8),
           TextButton(
@@ -94,14 +91,13 @@ class _DesktopSyncSectionState extends ConsumerState<DesktopSyncSection> {
               final ok = await showDialog<bool>(
                 context: context,
                 builder: (ctx) => AlertDialog(
-                  title: const Text('Generezi un cod nou?'),
-                  content: const Text('Telefoanele asociate deja vor trebui să scaneze '
-                      'din nou codul QR.'),
+                  title: Text(tr.newCodeTitle),
+                  content: Text(tr.newCodeMessage),
                   actions: [
                     TextButton(
-                        onPressed: () => Navigator.pop(ctx, false), child: const Text('Anulează')),
+                        onPressed: () => Navigator.pop(ctx, false), child: Text(tr.cancel)),
                     FilledButton(
-                        onPressed: () => Navigator.pop(ctx, true), child: const Text('Generează')),
+                        onPressed: () => Navigator.pop(ctx, true), child: Text(tr.generate)),
                   ],
                 ),
               );
@@ -110,7 +106,7 @@ class _DesktopSyncSectionState extends ConsumerState<DesktopSyncSection> {
                 await _load();
               }
             },
-            child: const Text('Cod nou'),
+            child: Text(tr.newCode),
           ),
         ]),
         if (_showQr && info != null) ...[
@@ -125,8 +121,7 @@ class _DesktopSyncSectionState extends ConsumerState<DesktopSyncSection> {
           const SizedBox(height: 8),
           Center(
             child: SelectableText(
-              'Manual: adresa ${info.hosts.isEmpty ? '?' : info.hosts.first}, '
-              'cod ${info.token}',
+              tr.manualPairInfo(info.hosts.isEmpty ? '?' : info.hosts.first, info.token),
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
@@ -172,9 +167,9 @@ class _PhoneSyncSectionState extends ConsumerState<PhoneSyncSection> {
     await _load();
     if (!mounted) return;
     if (host == null) {
-      showSnack(context, 'Asociat, dar PC-ul nu răspunde acum. Verifică Wi-Fi-ul.', error: true);
+      showSnack(context, tr.pairedNoResponse, error: true);
     } else {
-      showSnack(context, 'Asociat cu PC-ul ($host). Se sincronizează…');
+      showSnack(context, tr.pairedSyncing(host));
       await ref.read(backgroundProvider).syncNow();
       await _load();
     }
@@ -185,18 +180,17 @@ class _PhoneSyncSectionState extends ConsumerState<PhoneSyncSection> {
     final status = ref.watch(syncStatusProvider);
     final paired = _pairing != null;
     return SectionCard(
-      title: 'Sincronizare cu PC-ul',
+      title: tr.syncWithPc,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: Icon(paired ? Icons.link : Icons.link_off,
               color: paired ? Colors.green : Theme.of(context).colorScheme.error),
-          title: Text(paired ? 'Asociat cu PC-ul' : 'Neasociat'),
+          title: Text(paired ? tr.pairedWithPc : tr.notPaired),
           subtitle: Text([
-            if (_lastSync != null) 'Ultima sincronizare: ${dateTime(DateTime.parse(_lastSync!))}',
+            if (_lastSync != null) tr.lastSync(dateTime(DateTime.parse(_lastSync!))),
             if (status.message != null) status.message!,
-            if (!paired) 'Baza de date principală este pe PC. Asociază telefonul ca să '
-                'trimită acolo plățile din notificări.',
+            if (!paired) tr.phoneNotPairedHelp,
           ].join('\n')),
         ),
         const SizedBox(height: 8),
@@ -208,17 +202,17 @@ class _PhoneSyncSectionState extends ConsumerState<PhoneSyncSection> {
               if (raw == null) return;
               final info = PairingInfo.decode(raw);
               if (info == null) {
-                if (context.mounted) showSnack(context, 'Cod QR necunoscut.', error: true);
+                if (context.mounted) showSnack(context, tr.unknownQr, error: true);
                 return;
               }
               await _pair(info);
             },
             icon: const Icon(Icons.qr_code_scanner),
-            label: Text(paired ? 'Scanează din nou' : 'Scanează codul QR'),
+            label: Text(paired ? tr.scanAgain : tr.scanQr),
           ),
           OutlinedButton(
             onPressed: () => _manualPair(context),
-            child: const Text('Introdu manual'),
+            child: Text(tr.enterManually),
           ),
           if (paired)
             FilledButton.tonalIcon(
@@ -232,7 +226,7 @@ class _PhoneSyncSectionState extends ConsumerState<PhoneSyncSection> {
                   ? const SizedBox(
                       width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.sync),
-              label: const Text('Sincronizează acum'),
+              label: Text(tr.syncNow),
             ),
           if (paired)
             TextButton(
@@ -240,7 +234,7 @@ class _PhoneSyncSectionState extends ConsumerState<PhoneSyncSection> {
                 await ref.read(syncClientProvider).unpair();
                 await _load();
               },
-              child: const Text('Dezasociază'),
+              child: Text(tr.unpair),
             ),
         ]),
       ]),
@@ -253,18 +247,18 @@ class _PhoneSyncSectionState extends ConsumerState<PhoneSyncSection> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Asociere manuală'),
+        title: Text(tr.manualPairTitle),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Datele apar pe PC sub codul QR.'),
+          Text(tr.manualPairHelp),
           const SizedBox(height: 12),
           TextField(
               controller: host,
-              decoration: const InputDecoration(labelText: 'Adresa PC (ex. 192.168.1.20)')),
-          TextField(controller: token, decoration: const InputDecoration(labelText: 'Cod')),
+              decoration: InputDecoration(labelText: tr.pcAddressLabel)),
+          TextField(controller: token, decoration: InputDecoration(labelText: tr.codeLabel)),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Anulează')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Asociază')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr.pair)),
         ],
       ),
     );
@@ -287,7 +281,7 @@ class _QrScanPageState extends State<_QrScanPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Scanează codul de pe PC')),
+      appBar: AppBar(title: Text(tr.scanPcCode)),
       body: MobileScanner(
         onDetect: (capture) {
           if (_done) return;

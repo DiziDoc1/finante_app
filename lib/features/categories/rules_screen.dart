@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/db/database.dart';
 import '../../core/providers.dart';
 import '../../core/text_utils.dart';
+import '../../l10n/l10n.dart';
+import 'defaults.dart';
 import '../../ui/common.dart';
 
 class RulesScreen extends ConsumerStatefulWidget {
@@ -27,46 +29,44 @@ class _RulesScreenState extends ConsumerState<RulesScreen> {
         .where((r) =>
             q.isEmpty ||
             matchForm(r.pattern).contains(q) ||
-            matchForm(catMap[r.categoryId]?.name ?? '').contains(q))
+            matchForm(catMap[r.categoryId]?.label ?? '').contains(q))
         .toList();
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Reguli de categorizare'),
+        title: Text(tr.categoryRules),
         actions: [
           TextButton.icon(
             onPressed: () async {
               final n = await ref.read(dbProvider).recategorizeAll();
-              if (context.mounted) showSnack(context, 'Am recategorisit $n tranzacții.');
+              if (context.mounted) showSnack(context, tr.recategorized(n));
             },
             icon: const Icon(Icons.refresh),
-            label: const Text('Re-aplică'),
+            label: Text(tr.reapply),
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(context, null, cats),
         icon: const Icon(Icons.add),
-        label: const Text('Regulă'),
+        label: Text(tr.rule),
       ),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.all(12),
           child: TextField(
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              hintText: 'Caută text sau categorie',
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: tr.searchRulesHint,
               isDense: true,
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
             ),
             onChanged: (v) => setState(() => _q = v),
           ),
         ),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
-          child: Text('Dacă descrierea tranzacției conține textul (cuvânt întreg, fără '
-              'diacritice), tranzacția primește categoria. Regulile tale au prioritate '
-              'peste cele implicite.'),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(tr.rulesHelp),
         ),
         Expanded(
           child: ListView.builder(
@@ -78,7 +78,7 @@ class _RulesScreenState extends ConsumerState<RulesScreen> {
                 leading: CategoryAvatar(catMap[r.categoryId], size: 32),
                 title: Text(r.isRegex ? 'regex: ${r.pattern}' : r.pattern),
                 subtitle: Text('${categoryPath(catMap, r.categoryId)} · '
-                    '${r.fromUser ? 'regula ta' : 'implicită'} · prioritate ${r.priority}'),
+                    '${r.fromUser ? tr.ruleYours : tr.ruleDefault} · ${tr.priority(r.priority)}'),
                 trailing: IconButton(
                   icon: const Icon(Icons.delete_outline),
                   onPressed: () => ref
@@ -102,26 +102,26 @@ class _RulesScreenState extends ConsumerState<RulesScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: Text(r == null ? 'Regulă nouă' : 'Editează regula'),
+          title: Text(r == null ? tr.newRule : tr.editRule),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(
               controller: pattern,
               autofocus: true,
-              decoration: const InputDecoration(
-                  labelText: 'Textul căutat', hintText: 'ex. DECATHLON'),
+              decoration: InputDecoration(
+                  labelText: tr.searchedText, hintText: tr.searchedTextHint),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: categoryId,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Categorie'),
+              decoration: InputDecoration(labelText: tr.category),
               items: [
                 for (final c in orderedCategories(cats))
                   DropdownMenuItem(
                     value: c.id,
                     child: Padding(
                       padding: EdgeInsets.only(left: c.parentId == null ? 0 : 16),
-                      child: Text(c.name),
+                      child: Text(c.label),
                     ),
                   ),
               ],
@@ -131,12 +131,12 @@ class _RulesScreenState extends ConsumerState<RulesScreen> {
               contentPadding: EdgeInsets.zero,
               value: isRegex,
               onChanged: (v) => setState(() => isRegex = v ?? false),
-              title: const Text('Expresie regulată (avansat)'),
+              title: Text(tr.regexAdvanced),
             ),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Anulează')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Salvează')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr.cancel)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr.save)),
           ],
         ),
       ),
@@ -146,7 +146,7 @@ class _RulesScreenState extends ConsumerState<RulesScreen> {
       try {
         RegExp(pattern.text.trim());
       } catch (_) {
-        if (context.mounted) showSnack(context, 'Expresie regulată invalidă.', error: true);
+        if (context.mounted) showSnack(context, tr.invalidRegex, error: true);
         return;
       }
     }

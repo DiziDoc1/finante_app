@@ -6,6 +6,7 @@ import '../../core/db/database.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../core/text_utils.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/common.dart';
 import 'defaults.dart';
 
@@ -26,33 +27,31 @@ class CategoriesScreen extends ConsumerWidget {
     };
     final ordered = orderedCategories(cats);
     return Scaffold(
-      appBar: AppBar(title: const Text('Categorii și bugete')),
+      appBar: AppBar(title: Text(tr.categoriesAndBudgets)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(context, ref, null, parentId: null),
         icon: const Icon(Icons.add),
-        label: const Text('Categorie'),
+        label: Text(tr.category),
       ),
       body: ListView(padding: const EdgeInsets.only(bottom: 88), children: [
-        const Padding(
-          padding: EdgeInsets.all(16),
-          child: Text('Atinge o categorie ca s-o redenumești, să-i schimbi culoarea sau '
-              'să-i setezi un buget lunar. Categoriile „Venituri” și „Transferuri” nu '
-              'intră în totalul cheltuielilor.'),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(tr.categoriesHelp),
         ),
         for (final c in ordered)
           ListTile(
             contentPadding: EdgeInsets.only(left: c.parentId == null ? 16 : 48, right: 8),
             leading: CategoryAvatar(c, size: c.parentId == null ? 40 : 32),
-            title: Text(c.name,
+            title: Text(c.label,
                 style: TextStyle(fontWeight: c.parentId == null ? FontWeight.w600 : null)),
             subtitle: Text([
-              if (c.kind == 'income') 'venit',
-              if (c.kind == 'transfer') 'transfer (exclus din cheltuieli)',
-              if (budgets[c.id] != null) 'buget ${money(budgets[c.id]!, short: true)}/lună',
+              if (c.kind == 'income') tr.kindIncome,
+              if (c.kind == 'transfer') tr.kindTransfer,
+              if (budgets[c.id] != null) tr.budgetPerMonth(money(budgets[c.id]!, short: true)),
             ].join(' · ')),
             trailing: c.parentId == null && c.kind == 'expense'
                 ? IconButton(
-                    tooltip: 'Adaugă subcategorie',
+                    tooltip: tr.addSubcategory,
                     icon: const Icon(Icons.subdirectory_arrow_right),
                     onPressed: () => _edit(context, ref, null, parentId: c.id),
                   )
@@ -66,7 +65,7 @@ class CategoriesScreen extends ConsumerWidget {
   Future<void> _edit(BuildContext context, WidgetRef ref, Category? c,
       {required String? parentId}) async {
     final db = ref.read(dbProvider);
-    final name = TextEditingController(text: c?.name ?? '');
+    final name = TextEditingController(text: c?.label ?? '');
     final budgets = await db.allBudgets();
     final existingBudget = budgets.where((b) => b.categoryId == c?.id).firstOrNull;
     final budget = TextEditingController(
@@ -80,14 +79,14 @@ class CategoriesScreen extends ConsumerWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           title: Text(c == null
-              ? (parentId == null ? 'Categorie nouă' : 'Subcategorie nouă')
-              : 'Editează categoria'),
+              ? (parentId == null ? tr.newCategory : tr.newSubcategory)
+              : tr.editCategory),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextField(
                 controller: name,
                 autofocus: c == null,
-                decoration: const InputDecoration(labelText: 'Nume'),
+                decoration: InputDecoration(labelText: tr.nameLabel),
               ),
               const SizedBox(height: 16),
               Wrap(spacing: 8, runSpacing: 8, children: [
@@ -117,9 +116,9 @@ class CategoriesScreen extends ConsumerWidget {
                 TextField(
                   controller: budget,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                      labelText: 'Buget lunar (lei, opțional)',
-                      helperText: 'Primești un avertisment la 80% și la depășire.'),
+                  decoration: InputDecoration(
+                      labelText: tr.monthlyBudgetLabel,
+                      helperText: tr.monthlyBudgetHelp),
                 ),
               ],
             ]),
@@ -127,9 +126,9 @@ class CategoriesScreen extends ConsumerWidget {
           actions: [
             if (c != null && !const [Cat.other, Cat.income, Cat.transfer].contains(c.id))
               TextButton(
-                  onPressed: () => Navigator.pop(ctx, 'delete'), child: const Text('Șterge')),
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Anulează')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, 'save'), child: const Text('Salvează')),
+                  onPressed: () => Navigator.pop(ctx, 'delete'), child: Text(tr.delete)),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr.cancel)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, 'save'), child: Text(tr.save)),
           ],
         ),
       ),
@@ -150,7 +149,7 @@ class CategoriesScreen extends ConsumerWidget {
     }
     await db.saveCategory(CategoriesCompanion(
       id: Value(id),
-      name: Value(name.text.trim()),
+      name: Value(c?.nameFromInput(name.text.trim()) ?? name.text.trim()),
       parentId: Value(parentId),
       kind: Value(c?.kind ?? 'expense'),
       color: Value(color),

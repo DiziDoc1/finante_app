@@ -4,6 +4,44 @@
 /// fixe, ca telefonul și PC-ul să aibă aceleași categorii de la început.
 library;
 
+import '../../core/db/database.dart';
+import '../../l10n/l10n.dart';
+
+final _defaultNames = {for (final c in defaultCategories) c.id: c.name};
+
+extension CategoryLabel on Category {
+  /// Numele afișat: categoriile implicite nemodificate se traduc în limba
+  /// aleasă; cele create sau redenumite de utilizator rămân cum sunt.
+  String get label =>
+      _defaultNames[id] == name ? defaultCategoryLabel(id) ?? name : name;
+
+  /// Numele salvat în baza de date pentru textul introdus în formular:
+  /// dacă utilizatorul a lăsat traducerea neschimbată, păstrăm originalul.
+  String nameFromInput(String input) => input == label ? name : input;
+}
+
+String? defaultCategoryLabel(String id) => switch (id) {
+      Cat.sport => tr.catSport,
+      Cat.auto => tr.catAuto,
+      Cat.fuel => tr.catFuel,
+      Cat.parts => tr.catParts,
+      Cat.carService => tr.catCarService,
+      Cat.food => tr.catFood,
+      Cat.fun => tr.catFun,
+      Cat.restaurants => tr.catRestaurants,
+      Cat.gambling => tr.catGambling,
+      Cat.streaming => tr.catStreaming,
+      Cat.bills => tr.catBills,
+      Cat.other => tr.catOther,
+      Cat.shopping => tr.catShopping,
+      Cat.care => tr.catCare,
+      Cat.cash => tr.catCash,
+      Cat.credit => tr.catCredit,
+      Cat.income => tr.catIncome,
+      Cat.transfer => tr.catTransfer,
+      _ => null,
+    };
+
 class DefaultCategory {
   final String id;
   final String name;

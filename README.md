@@ -22,6 +22,9 @@ modificare (`.github/workflows/release.yml`).
 - Ecrane: panou (grafic plăcintă, top comercianți), statistici pe luni, bugete.
 - Sfaturi de economisire (reguli locale) și, opțional, un plan făcut de Claude AI
   (se trimit doar totaluri, nu tranzacții sau IBAN).
+- **Limbi:** română, rusă, engleză (Setări → Limbă). Alegerea se salvează în baza de date.
+- Ecranele arată câte o lună. Dacă luna curentă nu are încă tranzacții, aplicația
+  deschide ultima lună cu date. După import trece direct pe luna extrasului.
 
 ## Pornire din cod sursă (pentru dezvoltare)
 Cerințe: Flutter 3.50+, Visual Studio 2022 cu „Desktop development with C++” (pentru Windows),
@@ -59,11 +62,20 @@ lib/features/categories reguli, categorizator, ecrane
 lib/features/stats/     panou, statistici
 lib/features/insights/  motor de sfaturi, consilier AI
 lib/features/settings/  setări
+lib/l10n/               traduceri: app_ro.arb (șablon), app_ru.arb, app_en.arb
 android/.../BankNotificationListener.kt   ascultătorul de notificări
 ```
 O funcție nouă = un folder nou în `lib/features/`, plus un tab în `lib/app.dart`.
 Tabelele noi se adaugă în `tables.dart` (cu `SyncColumns`), cu `schemaVersion` mărit
 și o migrare în `database.dart`.
+
+## Traduceri
+Textele interfeței sunt în `lib/l10n/app_*.arb`. Un text nou se adaugă în toate cele trei
+fișiere (cu aceeași cheie), apoi `flutter gen-l10n` (rulează și automat la `flutter run`).
+În cod se folosește `tr.cheie` (din `lib/l10n/l10n.dart`), care merge și în afara widget-urilor.
+Categoriile implicite se traduc după id. Cele create sau redenumite de utilizator rămân
+cum au fost scrise. Parserele pentru extrasul maib și notificări citesc textul băncii
+(în română) și nu depind de limba aleasă.
 
 ## Teste
 ```

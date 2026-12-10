@@ -1,10 +1,12 @@
 import 'dart:io';
 
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/import/import_service.dart';
 import '../features/insights/ai_advisor.dart';
 import '../features/stats/stats_service.dart';
+import '../l10n/l10n.dart';
 import 'db/database.dart';
 import 'sync/sync_client.dart';
 import 'sync/sync_server.dart';
@@ -34,6 +36,35 @@ final statsServiceProvider = Provider<StatsService?>((ref) {
   final cats = ref.watch(categoriesProvider).value;
   return cats == null ? null : StatsService(cats);
 });
+
+/// Limba interfeței, salvată în baza de date (cheia 'locale').
+class LocaleNotifier extends Notifier<Locale> {
+  @override
+  Locale build() => defaultLocale();
+
+  /// Folosit la pornire, înainte de prima afișare.
+  void init(Locale l) {
+    applyLocale(l);
+    state = l;
+  }
+
+  Future<void> set(Locale l) async {
+    applyLocale(l);
+    state = l;
+    await ref.read(dbProvider).setValue('locale', l.languageCode);
+  }
+}
+
+final localeProvider = NotifierProvider<LocaleNotifier, Locale>(LocaleNotifier.new);
+
+/// Fila selectată în meniul principal (păstrată la schimbarea limbii).
+class HomeTab extends Notifier<int> {
+  @override
+  int build() => 0;
+  void set(int i) => state = i;
+}
+
+final homeTabProvider = NotifierProvider<HomeTab, int>(HomeTab.new);
 
 /// Luna selectată (comună pentru Panou, Tranzacții, Sfaturi).
 class SelectedMonth extends Notifier<DateTime> {

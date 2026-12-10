@@ -1,6 +1,7 @@
 import '../../core/db/database.dart';
 import '../../core/format.dart';
 import '../../core/text_utils.dart';
+import '../../l10n/l10n.dart';
 import '../categories/defaults.dart';
 import '../stats/stats_service.dart';
 
@@ -32,7 +33,7 @@ class InsightsEngine {
   final StatsService stats;
   InsightsEngine(this.stats);
 
-  String _name(String id) => stats.categories[id]?.name ?? id;
+  String _name(String id) => stats.categories[id]?.label ?? id;
 
   List<Insight> analyze({
     required List<Txn> all,
@@ -53,10 +54,9 @@ class InsightsEngine {
     final out = <Insight>[];
     if (cur.expenseCount == 0) {
       return [
-        const Insight(
-          title: 'Nicio cheltuială în această lună',
-          message: 'Importă extrasul maib sau activează citirea '
-              'notificărilor ca să primești sfaturi.',
+        Insight(
+          title: tr.insNoSpendingTitle,
+          message: tr.insNoSpendingMsg,
           level: InsightLevel.info,
           icon: 'info',
         )
@@ -69,10 +69,8 @@ class InsightsEngine {
       final days = DateTime(month.year, month.month + 1, 0).day;
       final projected = cur.spent / now.day * days;
       out.add(Insight(
-        title: 'Luna e în desfășurare',
-        message: 'Până acum ai cheltuit ${money(cur.spent)} în ${now.day} zile. '
-            'La ritmul actual, luna se va încheia la aproximativ '
-            '${money(projected)}.',
+        title: tr.insInProgressTitle,
+        message: tr.insInProgressMsg(money(cur.spent), now.day, money(projected)),
         level: InsightLevel.info,
         icon: 'calendar',
       ));
@@ -86,18 +84,16 @@ class InsightsEngine {
       final pct = avg == 0 ? 0 : diff / avg * 100;
       if (pct > 10) {
         out.add(Insight(
-          title: 'Ai cheltuit mai mult decât de obicei',
-          message: 'Total ${money(cur.spent)}, cu ${money(diff)} '
-              '(${pct.toStringAsFixed(0)}%) peste media ultimelor '
-              '${history.length} luni (${money(avg)}).',
+          title: tr.insMoreTitle,
+          message: tr.insMoreMsg(money(cur.spent), money(diff), pct.toStringAsFixed(0),
+              history.length, money(avg)),
           level: InsightLevel.warning,
           icon: 'trend_up',
         ));
       } else if (pct < -5) {
         out.add(Insight(
-          title: 'Bravo, ai cheltuit mai puțin',
-          message: 'Total ${money(cur.spent)}, cu ${money(-diff)} sub media '
-              'ultimelor ${history.length} luni (${money(avg)}).',
+          title: tr.insLessTitle,
+          message: tr.insLessMsg(money(cur.spent), money(-diff), history.length, money(avg)),
           level: InsightLevel.good,
           icon: 'trend_down',
         ));
@@ -113,9 +109,7 @@ class InsightsEngine {
         if (prevAvg > 0 && d > 150 && d / prevAvg > 0.2) {
           out.add(Insight(
             title: '${_name(e.key)}: +${(d / prevAvg * 100).toStringAsFixed(0)}%',
-            message: 'Ai cheltuit ${money(e.value)} pe ${_name(e.key)}, față de '
-                'o medie de ${money(prevAvg)}. Dacă revii la nivelul obișnuit, '
-                'economisești ${money(d)}.',
+            message: tr.insCatUpMsg(money(e.value), _name(e.key), money(prevAvg), money(d)),
             level: InsightLevel.warning,
             potentialSaving: d,
             icon: 'trend_up',
@@ -131,12 +125,11 @@ class InsightsEngine {
       final top = roots.first;
       final share = top.value / cur.spent * 100;
       final second = roots.length > 1
-          ? ', urmată de ${_name(roots[1].key)} (${money(roots[1].value)})'
+          ? tr.insTopSecond(_name(roots[1].key), money(roots[1].value))
           : '';
       out.add(Insight(
-        title: 'Unde se duc cei mai mulți bani',
-        message: '${_name(top.key)}: ${money(top.value)} '
-            '(${share.toStringAsFixed(0)}% din cheltuieli)$second.',
+        title: tr.insTopTitle,
+        message: tr.insTopMsg(_name(top.key), money(top.value), share.toStringAsFixed(0), second),
         level: InsightLevel.info,
         icon: 'pie',
       ));
@@ -148,10 +141,8 @@ class InsightsEngine {
       final n = cur.countByCategory[Cat.restaurants] ?? 0;
       final saving = rest * 0.4;
       out.add(Insight(
-        title: 'Mâncatul în oraș: ${money(rest)}',
-        message: '$n comenzi/vizite la restaurante, cafenele și livrări. '
-            'Dacă jumătate din ele le înlocuiești cu mâncare gătită acasă, '
-            'poți economisi în jur de ${money(saving)} pe lună.',
+        title: tr.insRestTitle(money(rest)),
+        message: tr.insRestMsg(n, money(saving)),
         level: InsightLevel.warning,
         potentialSaving: saving,
         icon: 'restaurant',
@@ -168,12 +159,9 @@ class InsightsEngine {
       final top = foodMerchants.first;
       final saving = foodTotal * 0.12;
       out.add(Insight(
-        title: '$foodVisits drumuri la magazin într-o lună',
-        message: 'Ai cumpărat produse de $foodVisits ori (${money(foodTotal)}; '
-            'cel mai des la ${top.merchant}, ${top.count} ori, în medie '
-            '${money(top.average)}). Cumpărăturile mici și dese aduc multe '
-            'achiziții impulsive. O listă și 1–2 cumpărături mari pe săptămână '
-            'pot reduce suma cu 10–15% (~${money(saving)}).',
+        title: tr.insFoodTitle(foodVisits),
+        message: tr.insFoodMsg(foodVisits, money(foodTotal), top.merchant, top.count,
+            money(top.average), money(saving)),
         level: InsightLevel.info,
         potentialSaving: saving,
         icon: 'cart',
@@ -190,12 +178,10 @@ class InsightsEngine {
       final avg = fuelTotal / fuelCount;
       final stations = fuel.map((f) => f.merchant).toSet().length;
       out.add(Insight(
-        title: 'Combustibil: $fuelCount alimentări, ${money(fuelTotal)}',
-        message: 'În medie ${money(avg)} per alimentare, la $stations '
-            '${stations == 1 ? 'benzinărie' : 'benzinării diferite'}. '
-            '${avg < 200 ? 'Alimentările mici și dese îți iau timp și te expun la cumpărături din magazinul benzinăriei. ' : ''}'
-            'Alege o singură rețea și folosește cardul ei de fidelitate '
-            '(reducerile sunt de obicei 3–5%, ~${money(fuelTotal * 0.04)}).',
+        title: tr.insFuelTitle(fuelCount, money(fuelTotal)),
+        message: '${tr.insFuelMsg(money(avg), stations)} '
+            '${avg < 200 ? '${tr.insFuelSmall} ' : ''}'
+            '${tr.insFuelLoyalty(money(fuelTotal * 0.04))}',
         level: InsightLevel.info,
         potentialSaving: fuelTotal * 0.04,
         icon: 'fuel',
@@ -207,11 +193,10 @@ class InsightsEngine {
     if (subs.isNotEmpty) {
       final total = subs.fold<double>(0, (a, b) => a + b.amount);
       out.add(Insight(
-        title: 'Abonamente: ${money(total)}/lună',
-        message: 'Plăți care se repetă în fiecare lună: '
-            '${subs.map((s) => '${s.merchant} (${money(s.amount)})').join(', ')}. '
-            'Pe an înseamnă ${money(total * 12)}. Verifică dacă le folosești '
-            'pe toate și dacă există planuri de familie sau anuale mai ieftine.',
+        title: tr.insSubsTitle(money(total)),
+        message: tr.insSubsMsg(
+            subs.map((s) => '${s.merchant} (${money(s.amount)})').join(', '),
+            money(total * 12)),
         level: InsightLevel.info,
         icon: 'repeat',
       ));
@@ -230,10 +215,8 @@ class InsightsEngine {
     final fxTotal = fx.fold<double>(0, (a, b) => a - b.amount);
     if (fxTotal > 0) {
       out.add(Insight(
-        title: 'Plăți în valută: ${money(fxTotal)}',
-        message: 'La plățile în EUR/USD banca aplică un curs de conversie '
-            'mai slab (de obicei 1–3% în plus). Pentru abonamente, vezi '
-            'dacă poți plăti în lei sau cu un card în valuta respectivă.',
+        title: tr.insFxTitle(money(fxTotal)),
+        message: tr.insFxMsg,
         level: InsightLevel.info,
         potentialSaving: fxTotal * 0.02,
         icon: 'currency',
@@ -244,10 +227,8 @@ class InsightsEngine {
     final gamb = cur.byCategory[Cat.gambling] ?? 0;
     if (gamb > 0) {
       out.add(Insight(
-        title: 'Jocuri de noroc: ${money(gamb)}',
-        message: 'Banii cheltuiți pe pariuri și jocuri de noroc sunt, statistic, '
-            'pierduți. Stabilește o limită lunară fixă sau renunță: ar fi o '
-            'economie directă de ${money(gamb)}.',
+        title: tr.insGamblingTitle(money(gamb)),
+        message: tr.insGamblingMsg(money(gamb)),
         level: InsightLevel.alert,
         potentialSaving: gamb,
         icon: 'casino',
@@ -266,10 +247,8 @@ class InsightsEngine {
         .fold<double>(0, (a, b) => a - b.amount);
     if (penalties > 0) {
       out.add(Insight(
-        title: 'Ai plătit penalități/dobândă de restanță',
-        message: 'Total ${money(penalties)} pentru întârzieri la credit. '
-            'Setează o plată automată sau un memento cu 2–3 zile înainte '
-            'de scadență, ca să eviți costurile de restanță.',
+        title: tr.insPenaltyTitle,
+        message: tr.insPenaltyMsg(money(penalties)),
         level: InsightLevel.alert,
         potentialSaving: penalties,
         icon: 'warning',
@@ -280,10 +259,8 @@ class InsightsEngine {
         .fold<double>(0, (a, b) => a - b.amount);
     if (fees > 0) {
       out.add(Insight(
-        title: 'Comisioane bancare: ${money(fees)}',
-        message: 'Ai plătit comision (de ex. la retragerea de numerar în '
-            'valută). Retrage în lei de la bancomatele propriei bănci sau '
-            'plătește direct cu cardul ca să eviți comisionul.',
+        title: tr.insFeesTitle(money(fees)),
+        message: tr.insFeesMsg,
         level: InsightLevel.warning,
         potentialSaving: fees,
         icon: 'bank',
@@ -294,9 +271,8 @@ class InsightsEngine {
     final cash = cur.byCategory[Cat.cash] ?? 0;
     if (cash > 0) {
       out.add(Insight(
-        title: 'Numerar retras: ${money(cash)}',
-        message: 'Ce cheltuiești din numerar nu apare în analiză. Plătește '
-            'cu cardul cât se poate, ca să vezi exact unde se duc banii.',
+        title: tr.insCashTitle(money(cash)),
+        message: tr.insCashMsg,
         level: InsightLevel.info,
         icon: 'cash',
       ));
@@ -311,18 +287,16 @@ class InsightsEngine {
       final pct = spentOnCat / b.value * 100;
       if (pct >= 100) {
         out.add(Insight(
-          title: 'Buget depășit: ${_name(b.key)}',
-          message: 'Ai cheltuit ${money(spentOnCat)} din bugetul de '
-              '${money(b.value)} (${pct.toStringAsFixed(0)}%).',
+          title: tr.insBudgetOverTitle(_name(b.key)),
+          message: tr.insBudgetOverMsg(money(spentOnCat), money(b.value), pct.toStringAsFixed(0)),
           level: InsightLevel.alert,
           potentialSaving: spentOnCat - b.value,
           icon: 'budget',
         ));
       } else if (pct >= 80) {
         out.add(Insight(
-          title: 'Aproape de buget: ${_name(b.key)}',
-          message: '${money(spentOnCat)} din ${money(b.value)} '
-              '(${pct.toStringAsFixed(0)}%).',
+          title: tr.insBudgetNearTitle(_name(b.key)),
+          message: tr.insBudgetNearMsg(money(spentOnCat), money(b.value), pct.toStringAsFixed(0)),
           level: InsightLevel.warning,
           icon: 'budget',
         ));
@@ -335,11 +309,9 @@ class InsightsEngine {
     final smallTotal = small.fold<double>(0, (a, b) => a - b.amount);
     if (small.length >= 15) {
       out.add(Insight(
-        title: 'Cheltuielile mici se adună',
-        message: '${small.length} plăți sub 100 lei au însumat '
-            '${money(smallTotal)} (${(smallTotal / cur.spent * 100).toStringAsFixed(0)}% '
-            'din total). Încearcă „regula de 24 de ore” pentru cumpărăturile '
-            'neplanificate.',
+        title: tr.insSmallTitle,
+        message: tr.insSmallMsg(small.length, money(smallTotal),
+            (smallTotal / cur.spent * 100).toStringAsFixed(0)),
         level: InsightLevel.info,
         icon: 'coins',
       ));
@@ -353,10 +325,8 @@ class InsightsEngine {
       out.insert(
           0,
           Insight(
-            title: 'Potențial de economisire: ~${money(totalSaving)}/lună',
-            message: 'Suma estimată din sfaturile de mai jos. Chiar și '
-                'jumătate din ea înseamnă ${money(totalSaving / 2 * 12)} '
-                'pe an.',
+            title: tr.insSavingTitle(money(totalSaving)),
+            message: tr.insSavingMsg(money(totalSaving / 2 * 12)),
             level: InsightLevel.good,
             potentialSaving: null,
             icon: 'savings',

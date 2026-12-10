@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/db/database.dart';
 import '../../core/text_utils.dart';
+import '../../l10n/l10n.dart';
 import '../categories/defaults.dart';
 import 'maib_statement_parser.dart';
 import 'notification_parser.dart';
@@ -58,8 +59,16 @@ class ImportService {
     await db.transaction(() async {
       for (final t in st.transactions) {
         final hash = t.hash;
-        if (await db.hashExists(hash)) {
-          skipped++;
+        final existing = await db.txnByHash(hash);
+        if (existing != null) {
+          if (existing.deleted) {
+            // Re-importul extrasului readuce rândurile șterse.
+            await db.saveTransaction(
+                existing.toCompanion(false).copyWith(deleted: const Value(false)));
+            added++;
+          } else {
+            skipped++;
+          }
           continue;
         }
 
@@ -185,7 +194,7 @@ class ImportService {
       externalHash: Value(hash),
       note: Value(isLocal
           ? null
-          : 'Sumă în ${parsed.currency}; se corectează la importul extrasului.'),
+          : tr.fxNoteApprox(parsed.currency)),
       updatedAt: 0,
     ));
     await db.logNotification(RawNotificationsCompanion.insert(

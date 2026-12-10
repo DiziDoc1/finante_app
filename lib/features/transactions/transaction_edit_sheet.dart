@@ -6,6 +6,7 @@ import '../../core/db/database.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../core/text_utils.dart';
+import '../../l10n/l10n.dart';
 import '../../ui/common.dart';
 import '../categories/defaults.dart';
 
@@ -76,7 +77,7 @@ class _EditorState extends ConsumerState<_Editor> {
     if (_isNew) {
       final v = parseLocaleAmount(_amount.text);
       if (v == null || v == 0 || _merchant.text.trim().isEmpty) {
-        showSnack(context, 'Completează comerciantul și suma.', error: true);
+        showSnack(context, tr.fillMerchantAmount, error: true);
         return;
       }
       await db.saveTransaction(TransactionsCompanion.insert(
@@ -109,7 +110,7 @@ class _EditorState extends ConsumerState<_Editor> {
         await db.rememberMerchant(_rulePattern, _categoryId!);
         final n = await db.recategorizeAll();
         if (mounted && n > 0) {
-          showSnack(context, 'Regulă salvată; am recategorisit încă $n tranzacții.');
+          showSnack(context, tr.ruleSavedRecategorized(n));
         }
       }
     }
@@ -120,11 +121,11 @@ class _EditorState extends ConsumerState<_Editor> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Ștergi tranzacția?'),
-        content: const Text('Tranzacția va fi ștearsă de pe toate dispozitivele.'),
+        title: Text(tr.deleteTxnTitle),
+        content: Text(tr.deleteTxnMessage),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Anulează')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Șterge')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr.delete)),
         ],
       ),
     );
@@ -150,7 +151,7 @@ class _EditorState extends ConsumerState<_Editor> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(_isNew ? 'Tranzacție nouă' : 'Detalii tranzacție', style: text.titleLarge),
+            Text(_isNew ? tr.newTxn : tr.txnDetails, style: text.titleLarge),
             const SizedBox(height: 16),
             if (!canEditAmount) ...[
               Center(child: AmountText(t!.amount, style: text.headlineMedium)),
@@ -173,16 +174,16 @@ class _EditorState extends ConsumerState<_Editor> {
             ],
             TextField(
               controller: _merchant,
-              decoration: const InputDecoration(
-                  labelText: 'Comerciant', border: OutlineInputBorder()),
+              decoration: InputDecoration(
+                  labelText: tr.merchant, border: const OutlineInputBorder()),
             ),
             if (canEditAmount) ...[
               const SizedBox(height: 12),
               Row(children: [
                 SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: true, label: Text('Cheltuială')),
-                    ButtonSegment(value: false, label: Text('Venit')),
+                  segments: [
+                    ButtonSegment(value: true, label: Text(tr.expense)),
+                    ButtonSegment(value: false, label: Text(tr.incomeSingle)),
                   ],
                   selected: {_expense},
                   onSelectionChanged: (s) => setState(() => _expense = s.first),
@@ -192,8 +193,8 @@ class _EditorState extends ConsumerState<_Editor> {
                   child: TextField(
                     controller: _amount,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                        labelText: 'Sumă (lei)', border: OutlineInputBorder()),
+                    decoration: InputDecoration(
+                        labelText: tr.amountLei, border: const OutlineInputBorder()),
                   ),
                 ),
               ]),
@@ -216,8 +217,8 @@ class _EditorState extends ConsumerState<_Editor> {
             DropdownButtonFormField<String>(
               initialValue: catMap.containsKey(_categoryId) ? _categoryId : null,
               isExpanded: true,
-              decoration: const InputDecoration(
-                  labelText: 'Categorie', border: OutlineInputBorder()),
+              decoration: InputDecoration(
+                  labelText: tr.category, border: const OutlineInputBorder()),
               items: [
                 for (final c in orderedCategories(cats))
                   DropdownMenuItem(
@@ -227,7 +228,7 @@ class _EditorState extends ConsumerState<_Editor> {
                       child: Row(children: [
                         CategoryAvatar(c, size: 26),
                         const SizedBox(width: 10),
-                        Flexible(child: Text(c.name, overflow: TextOverflow.ellipsis)),
+                        Flexible(child: Text(c.label, overflow: TextOverflow.ellipsis)),
                       ]),
                     ),
                   ),
@@ -239,16 +240,14 @@ class _EditorState extends ConsumerState<_Editor> {
                 contentPadding: EdgeInsets.zero,
                 value: _remember,
                 onChanged: (v) => setState(() => _remember = v ?? false),
-                title: Text('Ține minte: „$_rulePattern” → '
-                    '${catMap[_categoryId]?.name ?? ''}'),
-                subtitle: const Text('Se aplică și tranzacțiilor viitoare și celor '
-                    'necategorisite manual.'),
+                title: Text(tr.rememberMerchant(_rulePattern, catMap[_categoryId]?.label ?? '')),
+                subtitle: Text(tr.rememberMerchantHelp),
               ),
             const SizedBox(height: 12),
             TextField(
               controller: _note,
-              decoration: const InputDecoration(
-                  labelText: 'Notă (opțional)', border: OutlineInputBorder()),
+              decoration: InputDecoration(
+                  labelText: tr.noteOptional, border: const OutlineInputBorder()),
             ),
             const SizedBox(height: 20),
             Row(children: [
@@ -256,12 +255,12 @@ class _EditorState extends ConsumerState<_Editor> {
                 TextButton.icon(
                   onPressed: _delete,
                   icon: const Icon(Icons.delete_outline),
-                  label: const Text('Șterge'),
+                  label: Text(tr.delete),
                 ),
               const Spacer(),
-              TextButton(onPressed: () => Navigator.pop(context), child: const Text('Anulează')),
+              TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.cancel)),
               const SizedBox(width: 8),
-              FilledButton(onPressed: _save, child: const Text('Salvează')),
+              FilledButton(onPressed: _save, child: Text(tr.save)),
             ]),
           ],
         ),

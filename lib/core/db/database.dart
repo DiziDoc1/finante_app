@@ -282,6 +282,14 @@ class AppDatabase extends _$AppDatabase {
     return row?.read(transactions.date.min());
   }
 
+  Future<DateTime?> latestTransactionDate() async {
+    final row = await (selectOnly(transactions)
+          ..addColumns([transactions.date.max()])
+          ..where(transactions.deleted.equals(false)))
+        .getSingleOrNull();
+    return row?.read(transactions.date.max());
+  }
+
   Future<void> saveTransaction(TransactionsCompanion c) {
     final t = _touch();
     return into(transactions).insertOnConflictUpdate(c.copyWith(
@@ -294,13 +302,11 @@ class AppDatabase extends _$AppDatabase {
   Future<void> deleteTransaction(Txn t) => saveTransaction(
       t.toCompanion(false).copyWith(deleted: const Value(true)));
 
-  Future<bool> hashExists(String hash) async {
-    final r = await (select(transactions)
-          ..where((t) => t.externalHash.equals(hash))
-          ..limit(1))
-        .getSingleOrNull();
-    return r != null;
-  }
+  /// Tranzacția (inclusiv una ștearsă) cu acest hash de import, dacă există.
+  Future<Txn?> txnByHash(String hash) => (select(transactions)
+        ..where((t) => t.externalHash.equals(hash))
+        ..limit(1))
+      .getSingleOrNull();
 
   /// Caută o tranzacție venită din notificare care corespunde unei linii din
   /// extras: aceeași sumă și dată la ±3 zile.

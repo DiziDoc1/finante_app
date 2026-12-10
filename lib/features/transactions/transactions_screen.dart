@@ -5,6 +5,8 @@ import '../../core/db/database.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../core/text_utils.dart';
+import '../../l10n/l10n.dart';
+import '../categories/defaults.dart';
 import '../../ui/common.dart';
 import '../import/import_actions.dart';
 import '../stats/stats_service.dart';
@@ -41,11 +43,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Tranzacții'),
+        title: Text(tr.navTransactions),
         actions: [
           if (!_allMonths) const MonthSelector(),
           IconButton(
-            tooltip: _allMonths ? 'Doar luna selectată' : 'Toate lunile',
+            tooltip: _allMonths ? tr.onlySelectedMonth : tr.allMonths,
             icon: Icon(_allMonths ? Icons.calendar_month : Icons.all_inclusive),
             onPressed: () => setState(() => _allMonths = !_allMonths),
           ),
@@ -54,7 +56,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddMenu(context),
         icon: const Icon(Icons.add),
-        label: const Text('Adaugă'),
+        label: Text(tr.add),
       ),
       body: Column(children: [
         Padding(
@@ -62,11 +64,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           child: Row(children: [
             Expanded(
               child: TextField(
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
-                  hintText: 'Caută comerciant, descriere, notă…',
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: tr.searchTxnHint,
                   isDense: true,
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(),
                 ),
                 onChanged: (v) => setState(() => _query = v),
               ),
@@ -82,7 +84,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         Expanded(
           child: txAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(child: Text('Eroare: $e')),
+            error: (e, _) => Center(child: Text(tr.errorMessage('$e'))),
             data: (all) {
               final q = matchForm(_query);
               final filtered = all.where((t) {
@@ -105,21 +107,36 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               if (all.isEmpty) {
                 return EmptyState(
                   icon: Icons.receipt_long,
-                  title: 'Nicio tranzacție încă',
-                  message: 'Importă extrasul PDF din aplicația maib'
-                      '${isDesktop ? '' : ' sau activează citirea notificărilor din Setări'}.',
+                  title: tr.noTransactionsYet,
+                  message: isDesktop ? tr.noTransactionsHelpDesktop : tr.noTransactionsHelpPhone,
                   action: FilledButton.icon(
                     onPressed: () => pickAndImportStatement(context, ref),
                     icon: const Icon(Icons.upload_file),
-                    label: const Text('Importă extras PDF'),
+                    label: Text(tr.importPdf),
                   ),
                 );
               }
               if (filtered.isEmpty) {
-                return const EmptyState(
+                // Luna aleasă e goală, dar există date în altă lună (ex. extras vechi).
+                final monthEmpty = !_allMonths &&
+                    !all.any((t) => !t.date.isBefore(month) && t.date.isBefore(nextMonth(month)));
+                if (monthEmpty) {
+                  final latest = all.first.date; // lista e ordonată descrescător
+                  return EmptyState(
+                    icon: Icons.event_busy,
+                    title: tr.noDataThisMonth,
+                    message: tr.changeMonthFilterSearch,
+                    action: FilledButton.icon(
+                      onPressed: () => ref.read(selectedMonthProvider.notifier).set(latest),
+                      icon: const Icon(Icons.history),
+                      label: Text(tr.goToLatestMonth(monthYear(latest))),
+                    ),
+                  );
+                }
+                return EmptyState(
                   icon: Icons.filter_alt_off,
-                  title: 'Nimic găsit',
-                  message: 'Schimbă luna, filtrul sau căutarea.',
+                  title: tr.nothingFound,
+                  message: tr.changeMonthFilterSearch,
                 );
               }
 
@@ -138,10 +155,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                   child: Row(children: [
-                    Text('${filtered.length} tranzacții',
+                    Text(tr.txnCount(filtered.length),
                         style: Theme.of(context).textTheme.bodySmall),
                     const Spacer(),
-                    Text('Sold net: ', style: Theme.of(context).textTheme.bodySmall),
+                    Text('${tr.netBalance}: ', style: Theme.of(context).textTheme.bodySmall),
                     AmountText(total, style: Theme.of(context).textTheme.bodyMedium),
                   ]),
                 ),
@@ -179,8 +196,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
             leading: const Icon(Icons.upload_file),
-            title: const Text('Importă extras maib (PDF)'),
-            subtitle: const Text('Din aplicația maib: Cont → Extras → PDF'),
+            title: Text(tr.importStatementTitle),
+            subtitle: Text(tr.importFromMaibHelp),
             onTap: () {
               Navigator.pop(ctx);
               pickAndImportStatement(context, ref);
@@ -188,8 +205,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           ),
           ListTile(
             leading: const Icon(Icons.edit_note),
-            title: const Text('Adaugă manual'),
-            subtitle: const Text('Ex. o plată cash'),
+            title: Text(tr.addManually),
+            subtitle: Text(tr.addManuallyHint),
             onTap: () {
               Navigator.pop(ctx);
               showTransactionEditor(context, ref, null);
@@ -220,16 +237,16 @@ class TransactionTile extends ConsumerWidget {
       title: Row(children: [
         Flexible(child: Text(txn.merchant, overflow: TextOverflow.ellipsis)),
         if (txn.source == 'notification')
-          const Padding(
-            padding: EdgeInsets.only(left: 6),
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
             child: Tooltip(
-                message: 'Din notificare (se confirmă la importul extrasului)',
-                child: Icon(Icons.notifications_active, size: 14)),
+                message: tr.fromNotificationTooltip,
+                child: const Icon(Icons.notifications_active, size: 14)),
           ),
         if (txn.source == 'manual')
-          const Padding(
-            padding: EdgeInsets.only(left: 6),
-            child: Tooltip(message: 'Adăugată manual', child: Icon(Icons.edit, size: 14)),
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: Tooltip(message: tr.addedManually, child: const Icon(Icons.edit, size: 14)),
           ),
       ]),
       subtitle: Text(sub.join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -250,10 +267,10 @@ class _CategoryFilterButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final map = {for (final c in categories) c.id: c};
     return PopupMenuButton<String>(
-      tooltip: 'Filtrează după categorie',
+      tooltip: tr.filterByCategory,
       onSelected: (v) => onSelected(v == '__all' ? null : v),
       itemBuilder: (_) => [
-        const PopupMenuItem(value: '__all', child: Text('Toate categoriile')),
+        PopupMenuItem(value: '__all', child: Text(tr.allCategories)),
         for (final c in orderedCategories(categories))
           PopupMenuItem(
             value: c.id,
@@ -262,14 +279,14 @@ class _CategoryFilterButton extends StatelessWidget {
               child: Row(children: [
                 CategoryAvatar(c, size: 24),
                 const SizedBox(width: 8),
-                Text(c.name),
+                Text(c.label),
               ]),
             ),
           ),
       ],
       child: Chip(
         avatar: Icon(selected == null ? Icons.filter_list : iconFor(map[selected]?.icon), size: 18),
-        label: Text(selected == null ? 'Toate' : (map[selected]?.name ?? '?')),
+        label: Text(selected == null ? tr.all : (map[selected]?.label ?? '?')),
         onDeleted: selected == null ? null : () => onSelected(null),
       ),
     );

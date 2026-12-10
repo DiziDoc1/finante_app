@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../core/db/database.dart';
 import '../core/format.dart';
 import '../core/providers.dart';
+import '../features/categories/defaults.dart';
+import '../l10n/l10n.dart';
 
 const categoryIcons = <String, IconData>{
   'sport': Icons.fitness_center,
@@ -91,7 +93,7 @@ class MonthSelector extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          tooltip: 'Luna anterioară',
+          tooltip: tr.prevMonth,
           onPressed: ctrl.previous,
           icon: const Icon(Icons.chevron_left),
         ),
@@ -104,7 +106,7 @@ class MonthSelector extends ConsumerWidget {
           ),
         ),
         IconButton(
-          tooltip: 'Luna următoare',
+          tooltip: tr.nextMonth,
           onPressed: isCurrent ? null : ctrl.next,
           icon: const Icon(Icons.chevron_right),
         ),
@@ -192,9 +194,9 @@ void showSnack(BuildContext context, String msg, {bool error = false}) {
 /// Afișează numele complet „Părinte › Copil”.
 String categoryPath(Map<String, Category> cats, String? id) {
   final c = cats[id];
-  if (c == null) return 'Necategorisit';
+  if (c == null) return tr.uncategorized;
   final p = c.parentId == null ? null : cats[c.parentId];
-  return p == null ? c.name : '${p.name} › ${c.name}';
+  return p == null ? c.label : '${p.label} › ${c.label}';
 }
 
 /// Listă ordonată de categorii: părinte, apoi copiii lui.
