@@ -1038,4 +1038,52 @@ class AppLocalizationsRu extends AppLocalizations {
   String updateFailed(Object error) {
     return 'Не удалось обновить: $error';
   }
+
+  @override
+  String updateYourVersion(Object version) {
+    return 'Ваша версия: $version';
+  }
+
+  @override
+  String get notifRestrictedHelp =>
+      'Если Android показывает «Ограниченная настройка»: Настройки → Приложения → Finanțe → ⋮ (вверху справа) → «Разрешить ограниченные настройки», затем снова нажмите «Разрешить».';
+
+  @override
+  String get catSalary => 'Зарплата';
+
+  @override
+  String get catReceived => 'Полученные переводы';
+
+  @override
+  String get catSent => 'Отправлено другим людям';
+
+  @override
+  String get fromIncome => 'Из доходов';
+
+  @override
+  String incomeSpentShare(Object percent) {
+    return 'Вы потратили $percent доходов.';
+  }
+
+  @override
+  String spentMoreThanIncome(Object amount) {
+    return 'Вы потратили на $amount больше, чем получили.';
+  }
+
+  @override
+  String get leftFromIncome => 'Осталось';
+
+  @override
+  String get otherIncome => 'Прочие доходы';
+
+  @override
+  String get incomeWentTo => 'На что ушли доходы';
+
+  @override
+  String salaryAmount(Object amount) {
+    return 'зарплата $amount';
+  }
+
+  @override
+  String get incomeVsExpenses => 'Доходы и расходы';
 }

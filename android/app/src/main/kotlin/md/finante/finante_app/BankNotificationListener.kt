@@ -16,7 +16,22 @@ import java.io.File
  */
 class BankNotificationListener : NotificationListenerService() {
 
-    override fun onNotificationPosted(sbn: StatusBarNotification) {
+    override fun onNotificationPosted(sbn: StatusBarNotification) = capture(sbn)
+
+    /**
+     * Imediat după ce utilizatorul dă „Acces la notificări” (sau după
+     * repornirea telefonului) preluăm și notificările deja afișate, ca plățile
+     * din bara de notificări să nu se piardă. Dublurile le filtrează Dart
+     * (aceeași aplicație + oră + text).
+     */
+    override fun onListenerConnected() {
+        try {
+            activeNotifications?.forEach(::capture)
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun capture(sbn: StatusBarNotification) {
         try {
             val ctx = applicationContext
             val pkg = sbn.packageName ?: return

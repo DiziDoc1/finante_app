@@ -170,7 +170,11 @@ class ImportService {
     }
 
     final cat = await db.categorizer();
-    final merchant = normalizeMerchant(parsed.merchant);
+    // Transferurile maib au deja un nume curat; plățile se normalizează
+    // („LINELLA 118” → „Linella”).
+    final merchant = parsed.description == parsed.merchant
+        ? normalizeMerchant(parsed.merchant)
+        : parsed.merchant;
     final id = newId();
     // Pentru valută străină nu știm suma exactă în lei până la extras:
     // folosim un curs aproximativ, corectat la importul extrasului.
@@ -183,11 +187,11 @@ class ImportService {
       currency: const Value('MDL'),
       originalAmount: Value(parsed.amount),
       originalCurrency: Value(parsed.currency),
-      description: parsed.merchant,
+      description: parsed.description,
       merchant: merchant,
       cardLast4: Value(parsed.cardLast4),
       categoryId: Value(cat.categorize(
-          description: parsed.merchant,
+          description: parsed.description,
           merchant: merchant,
           amount: parsed.amount)),
       source: 'notification',

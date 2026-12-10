@@ -39,7 +39,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -47,9 +47,42 @@ class AppDatabase extends _$AppDatabase {
           await m.createAll();
           await seedDefaults();
         },
-        // Pentru versiuni viitoare: if (from < 2) { await m.addColumn(...); }
-        onUpgrade: (m, from, to) async {},
+        onUpgrade: (m, from, to) async {
+          // v2: venituri pe subcategorii (Salariu, Transferuri primite) și
+          // „Trimise altor persoane”; regulile P2P își schimbă categoria.
+          if (from < 2) await upgradeDefaultsToV2();
+        },
       );
+
+  /// Adaugă categoriile/regulile implicite noi, scoate regulile implicite
+  /// înlocuite (nu pe cele ale utilizatorului) și recategorisește
+  /// tranzacțiile necategorisite manual.
+  Future<void> upgradeDefaultsToV2() async {
+    final old = await (select(categoryRules)
+          ..where((r) => r.fromUser.equals(false) & r.deleted.equals(false)))
+        .get();
+    for (final r in old) {
+      final replaced = replacedDefaultRules
+          .any((x) => x.$1 == r.pattern && x.$2 == r.categoryId);
+      if (replaced) {
+        await saveRule(r.toCompanion(false).copyWith(deleted: const Value(true)));
+      }
+    }
+    await seedDefaults();
+    // Regulile implicite care și-au schimbat doar prioritatea (ex. COMISION,
+    // ca să bată „MAIB P2P” pe rândurile de comision).
+    final byId = {for (final d in defaultRules) d.id: d};
+    final current = await (select(categoryRules)
+          ..where((r) => r.fromUser.equals(false) & r.deleted.equals(false)))
+        .get();
+    for (final r in current) {
+      final d = byId[r.id];
+      if (d != null && d.priority != r.priority) {
+        await saveRule(r.toCompanion(false).copyWith(priority: Value(d.priority)));
+      }
+    }
+    await recategorizeAll();
+  }
 
   Future<void> seedDefaults() async {
     await batch((b) {

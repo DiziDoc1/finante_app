@@ -1765,6 +1765,84 @@ abstract class AppLocalizations {
   /// In ro, this message translates to:
   /// **'Actualizarea nu a reușit: {error}'**
   String updateFailed(Object error);
+
+  /// No description provided for @updateYourVersion.
+  ///
+  /// In ro, this message translates to:
+  /// **'Versiunea ta: {version}'**
+  String updateYourVersion(Object version);
+
+  /// No description provided for @notifRestrictedHelp.
+  ///
+  /// In ro, this message translates to:
+  /// **'Dacă Android arată „Setare restricționată”: Setări → Aplicații → Finanțe → ⋮ (sus, dreapta) → „Permite setările restricționate”, apoi apasă din nou Permite.'**
+  String get notifRestrictedHelp;
+
+  /// No description provided for @catSalary.
+  ///
+  /// In ro, this message translates to:
+  /// **'Salariu'**
+  String get catSalary;
+
+  /// No description provided for @catReceived.
+  ///
+  /// In ro, this message translates to:
+  /// **'Transferuri primite'**
+  String get catReceived;
+
+  /// No description provided for @catSent.
+  ///
+  /// In ro, this message translates to:
+  /// **'Trimise altor persoane'**
+  String get catSent;
+
+  /// No description provided for @fromIncome.
+  ///
+  /// In ro, this message translates to:
+  /// **'Din venituri'**
+  String get fromIncome;
+
+  /// No description provided for @incomeSpentShare.
+  ///
+  /// In ro, this message translates to:
+  /// **'Ai cheltuit {percent} din venituri.'**
+  String incomeSpentShare(Object percent);
+
+  /// No description provided for @spentMoreThanIncome.
+  ///
+  /// In ro, this message translates to:
+  /// **'Ai cheltuit cu {amount} mai mult decât ai primit.'**
+  String spentMoreThanIncome(Object amount);
+
+  /// No description provided for @leftFromIncome.
+  ///
+  /// In ro, this message translates to:
+  /// **'Rămas'**
+  String get leftFromIncome;
+
+  /// No description provided for @otherIncome.
+  ///
+  /// In ro, this message translates to:
+  /// **'Alte venituri'**
+  String get otherIncome;
+
+  /// No description provided for @incomeWentTo.
+  ///
+  /// In ro, this message translates to:
+  /// **'Pe ce s-au dus veniturile'**
+  String get incomeWentTo;
+
+  /// No description provided for @salaryAmount.
+  ///
+  /// In ro, this message translates to:
+  /// **'salariu {amount}'**
+  String salaryAmount(Object amount);
+
+  /// No description provided for @incomeVsExpenses.
+  ///
+  /// In ro, this message translates to:
+  /// **'Venituri și cheltuieli'**
+  String get incomeVsExpenses;
 }
 
 class _AppLocalizationsDelegate

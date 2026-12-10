@@ -38,7 +38,10 @@ String? defaultCategoryLabel(String id) => switch (id) {
       Cat.cash => tr.catCash,
       Cat.credit => tr.catCredit,
       Cat.income => tr.catIncome,
+      Cat.salary => tr.catSalary,
+      Cat.received => tr.catReceived,
       Cat.transfer => tr.catTransfer,
+      Cat.sent => tr.catSent,
       _ => null,
     };
 
@@ -87,7 +90,10 @@ class Cat {
   static const cash = 'other_cash';
   static const credit = 'other_credit';
   static const income = 'income';
+  static const salary = 'income_salary';
+  static const received = 'income_received';
   static const transfer = 'transfer';
+  static const sent = 'transfer_sent';
 }
 
 const defaultCategories = <DefaultCategory>[
@@ -125,8 +131,23 @@ const defaultCategories = <DefaultCategory>[
       parentId: Cat.other, color: 0xFFE53935, icon: 'bank', sortOrder: 94),
   DefaultCategory(Cat.income, 'Venituri',
       kind: 'income', color: 0xFF2E7D32, icon: 'income', sortOrder: 100),
+  DefaultCategory(Cat.salary, 'Salariu',
+      parentId: Cat.income, kind: 'income', color: 0xFF1B5E20, icon: 'salary', sortOrder: 101),
+  DefaultCategory(Cat.received, 'Transferuri primite',
+      parentId: Cat.income, kind: 'income', color: 0xFF66BB6A, icon: 'received', sortOrder: 102),
+  // „Transferuri” = mutări între conturile tale: nu sunt nici venit, nici
+  // cheltuială. „Trimise altor persoane” se arată separat în statistici.
   DefaultCategory(Cat.transfer, 'Transferuri',
       kind: 'transfer', color: 0xFF546E7A, icon: 'transfer', sortOrder: 110),
+  DefaultCategory(Cat.sent, 'Trimise altor persoane',
+      parentId: Cat.transfer, kind: 'transfer', color: 0xFF78909C, icon: 'send', sortOrder: 111),
+];
+
+/// Reguli implicite înlocuite într-o versiune nouă (pattern → categoria veche).
+/// Migrarea bazei de date le șterge, ca noile reguli să le ia locul.
+const replacedDefaultRules = <(String, String)>[
+  ('P2P DE IESIRE', Cat.transfer),
+  ('P2P DE INTRARE', Cat.transfer),
 ];
 
 /// Reguli implicite. Textul se compară fără diacritice și cu majuscule;
@@ -134,14 +155,22 @@ const defaultCategories = <DefaultCategory>[
 /// potrivește în "KNOWLEDGE").
 const defaultRules = <DefaultRule>[
   // --- Operațiuni de cont MAIB (prioritate mare) ---
+  // A2A = între conturile/cardurile tale; P2P și MIA = cu alte persoane.
+  DefaultRule(r'\bSALARI', Cat.salary, priority: 110, isRegex: true),
   DefaultRule('A2A DE INTRARE', Cat.transfer, priority: 100),
   DefaultRule('A2A DE IESIRE', Cat.transfer, priority: 100),
-  DefaultRule('P2P DE IESIRE', Cat.transfer, priority: 100),
-  DefaultRule('P2P DE INTRARE', Cat.transfer, priority: 100),
+  DefaultRule('P2P DE IESIRE', Cat.sent, priority: 100),
+  DefaultRule('P2P DE INTRARE', Cat.received, priority: 100),
+  DefaultRule('TRANSFER MIA DE INTRARE', Cat.received, priority: 100),
+  DefaultRule('TRANSFER MIA DE IESIRE', Cat.sent, priority: 100),
+  // Transfer de pe card din aplicație; retururile au același text, așa că
+  // stă la „trimise” (un retur scade suma trimisă).
+  DefaultRule('MAIB P2P', Cat.sent, priority: 100),
   DefaultRule('CASHBACK', Cat.income, priority: 100),
   DefaultRule(r'^ACHITARE (CREDIT|DOBANDA|DOB|PENALITATE)\b', Cat.credit,
       priority: 100, isRegex: true),
-  DefaultRule('COMISION', Cat.credit, priority: 95),
+  // Peste regulile de transfer: comisionul unui „MAIB P2P” e tot comision.
+  DefaultRule('COMISION', Cat.credit, priority: 105),
   DefaultRule(r'^ATM\b', Cat.cash, priority: 90, isRegex: true),
 
   // --- Combustibil ---

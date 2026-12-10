@@ -53,6 +53,101 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     );
   }
 
+  /// Venituri (salariul separat) față de cheltuieli, pe luni.
+  Widget _incomeVsExpenses(BuildContext context, List<MonthSummary> months) {
+    final scheme = Theme.of(context).colorScheme;
+    final salaryColor = Colors.green.shade800;
+    final otherColor = Colors.green.shade300;
+    final spentColor = scheme.error;
+    final maxY = months
+        .expand((m) => [m.income, m.spent])
+        .fold<double>(0, (a, b) => a > b ? a : b);
+    Widget dot(Color c, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+              width: 10, height: 10, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+          const SizedBox(width: 4),
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+        ]);
+
+    return SectionCard(
+      title: tr.incomeVsExpenses,
+      child: Column(children: [
+        SizedBox(
+          height: 220,
+          child: BarChart(BarChartData(
+            maxY: maxY <= 0 ? 100 : maxY * 1.15,
+            gridData: const FlGridData(drawVerticalLine: false),
+            borderData: FlBorderData(show: false),
+            barTouchData: BarTouchData(
+              touchTooltipData: BarTouchTooltipData(
+                getTooltipItem: (g, gi, rod, ri) {
+                  final m = months[g.x];
+                  return BarTooltipItem(
+                    '${monthYear(m.month)}\n'
+                    '${ri == 0 ? '${tr.catIncome}: ${money(m.income)}\n${tr.catSalary}: ${money(m.salary)}' : '${tr.expenses}: ${money(m.spent)}'}',
+                    const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                  );
+                },
+              ),
+            ),
+            titlesData: FlTitlesData(
+              topTitles: const AxisTitles(),
+              rightTitles: const AxisTitles(),
+              leftTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 48,
+                  getTitlesWidget: (v, meta) => SideTitleWidget(
+                    meta: meta,
+                    child: Text(money(v, short: true).replaceAll(' ${tr.currencyLei}', ''),
+                        style: const TextStyle(fontSize: 10)),
+                  ),
+                ),
+              ),
+              bottomTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  getTitlesWidget: (v, meta) => SideTitleWidget(
+                    meta: meta,
+                    child: Text(monthShort(months[v.toInt()].month),
+                        style: const TextStyle(fontSize: 11)),
+                  ),
+                ),
+              ),
+            ),
+            barGroups: [
+              for (var i = 0; i < months.length; i++)
+                BarChartGroupData(x: i, barsSpace: 3, barRods: [
+                  BarChartRodData(
+                    toY: months[i].income < 0 ? 0 : months[i].income,
+                    width: months.length > 8 ? 8 : 12,
+                    borderRadius: BorderRadius.circular(3),
+                    color: otherColor,
+                    rodStackItems: [
+                      if (months[i].salary > 0)
+                        BarChartRodStackItem(0, months[i].salary, salaryColor),
+                    ],
+                  ),
+                  BarChartRodData(
+                    toY: months[i].spent < 0 ? 0 : months[i].spent,
+                    width: months.length > 8 ? 8 : 12,
+                    borderRadius: BorderRadius.circular(3),
+                    color: spentColor,
+                  ),
+                ]),
+            ],
+          )),
+        ),
+        const SizedBox(height: 8),
+        Wrap(spacing: 12, runSpacing: 4, children: [
+          dot(salaryColor, tr.catSalary),
+          dot(otherColor, tr.otherIncome),
+          dot(spentColor, tr.expenses),
+        ]),
+      ]),
+    );
+  }
+
   Widget _body(BuildContext context, StatsService stats, List<MonthSummary> months) {
     final cats = stats.categories;
     final rootIds = <String>{for (final m in months) ...m.byRoot.keys}.toList()
@@ -154,6 +249,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             ]),
         ]),
       ),
+      if (months.any((m) => m.income > 0)) _incomeVsExpenses(context, months),
       SectionCard(
         title: tr.comparison(monthName(cur.month), prev == null ? '-' : monthName(prev.month)),
         child: Table(

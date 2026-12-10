@@ -277,10 +277,16 @@ class MaibStatementParser {
         .toList();
     if (rest.isEmpty) throw FormatException('suma în valuta contului lipsă');
 
-    final accAmount = rest[0].abs();
+    var accAmount = rest[0].abs();
     final fee = rest.length >= 3 ? rest[1].abs() : 0.0;
     final balance = rest.length >= 2 ? rest.last : null;
     final sign = original < 0 ? -1.0 : 1.0;
+    // În valuta contului suma de pe rând include deja comisionul (soldul
+    // scade cu ea, nu cu suma + comision): „MAIB P2P” 300 MDL + 30 comision
+    // apare ca 330. Rândul principal ia suma fără comision, iar comisionul
+    // (sau returul lui, la operațiunile anulate) e rândul separat de mai jos.
+    final feeIncluded = fee > 0 && cur == accountCurrency && accAmount > fee;
+    if (feeIncluded) accAmount -= fee;
 
     final card = section == 'card'
         ? cardLast4
@@ -306,8 +312,8 @@ class MaibStatementParser {
         processedAt: processed,
         description: 'Comision $description',
         merchant: 'Comision bancar',
-        amount: round2(-fee),
-        originalAmount: -fee,
+        amount: round2(feeIncluded ? sign * fee : -fee),
+        originalAmount: feeIncluded ? sign * fee : -fee,
         originalCurrency: accountCurrency,
         balanceAfter: balance,
         section: section,
@@ -374,12 +380,14 @@ class MaibStatementParser {
 /// Numele afișat pentru o operațiune din extras.
 String merchantForStatement(String description) {
   final t = matchForm(description);
-  if (t.startsWith('A2A DE INTRARE') || t.startsWith('P2P DE INTRARE')) {
-    return 'Transfer primit';
-  }
-  if (t.startsWith('A2A DE IESIRE') || t.startsWith('P2P DE IESIRE')) {
+  if (RegExp(r'\bSALARI').hasMatch(t)) return 'Salariu';
+  if (t.startsWith('A2A DE')) return 'Transfer între conturile tale';
+  if (t.startsWith('P2P DE INTRARE')) return 'Transfer primit';
+  if (t.startsWith('TRANSFER MIA DE INTRARE')) return 'Transfer primit (MIA)';
+  if (t.startsWith('P2P DE IESIRE') || t.startsWith('MAIB P2P')) {
     return 'Transfer trimis';
   }
+  if (t.startsWith('TRANSFER MIA DE IESIRE')) return 'Transfer trimis (MIA)';
   if (t.contains('CASHBACK')) return 'Cashback maib';
   if (RegExp(r'^ACHITARE (CREDIT|DOBANDA|DOB|PENALITATE)').hasMatch(t)) {
     return 'Credit maib';

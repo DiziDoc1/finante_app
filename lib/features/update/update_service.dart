@@ -31,6 +31,9 @@ class AppRelease {
       this.apkUrl,
       this.setupUrl});
 
+  /// Shown to the user, e.g. "1.2.0 (build 12)".
+  String get label => '$version (build $build)';
+
   /// The installer for the running platform, or null if this release has none.
   Uri? get assetForPlatform => Platform.isAndroid ? apkUrl : setupUrl;
 }

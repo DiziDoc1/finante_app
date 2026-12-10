@@ -111,6 +111,7 @@ class DashboardScreen extends ConsumerWidget {
                     : prev,
                 partial: month.year == now.year && month.month == now.month,
               ),
+              if (cur.income > 0) _IncomeCard(summary: cur, stats: stats),
               SectionCard(
                 title: tr.spendingByCategory,
                 child: cur.spent <= 0
@@ -205,11 +206,129 @@ class _SummaryRow extends StatelessWidget {
           subColor: diff == null ? null : (diff > 0 ? scheme.error : Colors.green.shade600),
         ),
         tile(tr.catIncome, money(cur.income, short: true),
-            icon: Icons.trending_up, sub: tr.incomeHint),
+            icon: Icons.trending_up,
+            sub: cur.salary > 0
+                ? tr.salaryAmount(money(cur.salary, short: true))
+                : tr.incomeHint),
         tile(tr.catTransfer, money(cur.transfersIn - cur.transfersOut, short: true),
             icon: Icons.swap_horiz,
             sub: '+${money(cur.transfersIn, short: true)} / '
                 '-${money(cur.transfersOut, short: true)}'),
+      ]),
+    );
+  }
+}
+
+/// Venituri pe surse și cât din ele s-a dus pe cheltuieli / la alte persoane.
+class _IncomeCard extends StatelessWidget {
+  final MonthSummary summary;
+  final StatsService stats;
+  const _IncomeCard({required this.summary, required this.stats});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = summary;
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    String pct(double v) => '${(v * 100).round()}%';
+    final share = s.spentShareOfIncome ?? 0;
+
+    final sources = s.incomeByCategory.entries.where((e) => e.value > 0).toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    String sourceName(String id) =>
+        id == Cat.income ? tr.otherIncome : (stats.categories[id]?.label ?? id);
+
+    final spent = s.spent.clamp(0, double.infinity).toDouble();
+    final sent = s.sentToOthers.clamp(0, double.infinity).toDouble();
+    final left = s.leftFromIncome.clamp(0, double.infinity).toDouble();
+    final parts = [
+      (tr.expenses, spent, scheme.error),
+      (tr.catSent, sent, Colors.blueGrey),
+      (tr.leftFromIncome, left, Colors.green.shade600),
+    ].where((p) => p.$2 > 0).toList();
+
+    final top = s.byRoot.entries.where((e) => e.value > 0).toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    return SectionCard(
+      title: tr.fromIncome,
+      trailing: Text(money(s.income), style: text.titleSmall),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final e in sources)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(children: [
+              CategoryAvatar(stats.categories[e.key], size: 24),
+              const SizedBox(width: 8),
+              Expanded(child: Text(sourceName(e.key))),
+              Text(money(e.value)),
+            ]),
+          ),
+        const SizedBox(height: 12),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: SizedBox(
+            height: 14,
+            child: Row(children: [
+              for (final p in parts)
+                Expanded(
+                  flex: (p.$2 * 1000 / (spent + sent + left)).round().clamp(1, 1000000),
+                  child: Container(color: p.$3),
+                ),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(spacing: 12, runSpacing: 4, children: [
+          for (final p in parts)
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(color: p.$3, shape: BoxShape.circle)),
+              const SizedBox(width: 4),
+              Text('${p.$1} ${money(p.$2, short: true)} (${pct(p.$2 / s.income)})',
+                  style: text.bodySmall),
+            ]),
+        ]),
+        const SizedBox(height: 8),
+        Text(
+          s.leftFromIncome < 0 && share > 1
+              ? tr.spentMoreThanIncome(money(s.spent - s.income))
+              : tr.incomeSpentShare(pct(share)),
+          style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        if (top.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(tr.incomeWentTo, style: text.labelLarge),
+          const SizedBox(height: 4),
+          for (final e in top.take(5))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(children: [
+                SizedBox(
+                    width: 120,
+                    child: Text(stats.categories[e.key]?.label ?? e.key,
+                        overflow: TextOverflow.ellipsis, style: text.bodySmall)),
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: (e.value / s.income).clamp(0, 1).toDouble(),
+                      minHeight: 8,
+                      color: Color(stats.categories[e.key]?.color ?? 0xFF9E9E9E),
+                      backgroundColor: scheme.surfaceContainerHighest,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                    width: 44,
+                    child: Text(pct(e.value / s.income),
+                        textAlign: TextAlign.end, style: text.bodySmall)),
+              ]),
+            ),
+        ],
       ]),
     );
   }

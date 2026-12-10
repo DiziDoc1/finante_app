@@ -27,8 +27,18 @@ Codul: `lib/features/update/`, `UpdateInstaller.kt`.
 
 ## Ce face
 - Importă extrase **maib PDF** (mai multe luni deodată, fără dubluri).
-- Citește notificările de plată pe Android. La importul extrasului, plățile din notificări
-  sunt potrivite automat cu rândurile din extras.
+- Citește notificările de plată pe Android (Google Wallet și aplicația maib: „Achitare cu
+  succes în sumă de…”, „Transferul în sumă de…”). La importul extrasului, plățile din
+  notificări sunt potrivite automat cu rândurile din extras.
+  Necesită **Acces la notificări** (Setări → Notificări bancare → Permite). Dacă Android
+  arată „Setare restricționată”: Setări → Aplicații → Finanțe → ⋮ → „Permite setările
+  restricționate”, apoi din nou Permite. După ce dai accesul, aplicația preia și
+  notificările maib deja afișate.
+- **Venituri:** Salariu, Transferuri primite (P2P, MIA) și alte venituri (cashback).
+  Mutările între conturile tale (A2A) nu sunt nici venit, nici cheltuială; banii trimiși
+  altor persoane apar separat. Panoul arată „Din venituri” (cât s-a cheltuit, cât s-a
+  trimis, cât a rămas și pe ce categorii s-au dus banii), iar Statistici graficul
+  „Venituri și cheltuieli” pe luni.
 - Categorii: Sport, Automobil (Combustibil, Piese/Accesorii, Service), Produse,
   Divertisment, Facturi, Altele. Le poți edita, iar regulile învață din corecturile tale
   („Ține minte pentru acest comerciant”).

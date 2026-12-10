@@ -82,6 +82,12 @@ class _NotificationsSectionState extends ConsumerState<NotificationsSection>
                   onPressed: NotificationBridge.openPermissionSettings,
                   child: Text(tr.allow)),
         ),
+        if (_granted == false)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(tr.notifRestrictedHelp,
+                style: Theme.of(context).textTheme.bodySmall),
+          ),
         const SizedBox(height: 8),
         Text(tr.watchedApps, style: Theme.of(context).textTheme.labelLarge),
         Wrap(spacing: 6, runSpacing: 6, children: [

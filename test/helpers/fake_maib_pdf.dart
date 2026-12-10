@@ -170,3 +170,31 @@ Uint8List sampleStatement() => buildFakeMaibStatement(
             out: '91.35', balance: '-688.11'),
       ],
     );
+
+/// Extras de card salarial (date fictive): salariu, transferuri primite
+/// (P2P, MIA), mutări între conturile proprii (A2A) și „MAIB P2P” la care
+/// suma în lei include comisionul (300 + 30 = 330), plus returul lui.
+Uint8List salaryStatement() => buildFakeMaibStatement(
+      accountRows: const [
+        FakeRow('2026-11-05', '2026-11-05',
+            ['Transfer Plata pentru salariu pentru', 'luna 10 conform Contract Nr. 1'], '12 000.00', 'MDL',
+            inn: '12 000.00', balance: '12 000.00'),
+        FakeRow('2026-11-05', '2026-11-05', ['A2A de iesire de pe cardul', '539702***1234 pe cont 22500000001'],
+            '-4 000.00', 'MDL',
+            out: '4 000.00', balance: '8 000.00'),
+        FakeRow('2026-11-06', '2026-11-06', ['P2P de intrare pe cardul', '539702***1234'], '1 500.00', 'MDL',
+            inn: '1 500.00', balance: '9 500.00'),
+        FakeRow('2026-11-07', '2026-11-07', ['Transfer MIA de intrare pe contul', '22500000002'], '700.00', 'MDL',
+            inn: '700.00', balance: '10 200.00'),
+        FakeRow('2026-11-08', '2026-11-08', ['P2P de iesire de pe cardul', '539702***1234'], '-1 000.00', 'MDL',
+            out: '1 000.00', balance: '9 200.00'),
+      ],
+      cardRows: const [
+        FakeRow('2026-11-10', '2026-11-10', ['MAIB P2P'], '-300.00', 'MDL',
+            out: '330.00', fee: '30.00', balance: '8 870.00'),
+        FakeRow('2026-11-10', '2026-11-11', ['MAIB P2P'], '300.00', 'MDL',
+            inn: '330.00', fee: '30.00', balance: '9 200.00'),
+        FakeRow('2026-11-12', '2026-11-12', ['LINELLA 118'], '-200.00', 'MDL',
+            out: '200.00', balance: '9 000.00'),
+      ],
+    );

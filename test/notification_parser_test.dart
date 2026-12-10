@@ -70,4 +70,56 @@ void main() {
       expect(n.merchant, 'NOW OIL RETAIL SRL');
     });
   });
+
+  group('aplicația maib (md.maib.maibank)', () {
+    const maib = 'md.maib.maibank';
+
+    test('plată la comerciant: suma nu e soldul, numele e după „la”', () {
+      final n = parse('maib',
+          'Achitare cu succes în sumă de 145 MDL la LINELLA 118 cu cardul ***1234. Sold disponibil: 9 000 MDL.',
+          pkg: maib)!;
+      expect(n.amount, -145.00);
+      expect(n.currency, 'MDL');
+      expect(n.merchant, 'LINELLA 118');
+      expect(n.cardLast4, '1234');
+      expect(n.description, n.merchant);
+    });
+
+    test('plată cu zecimale, fără sold', () {
+      final n = parse('maib', 'Achitare cu succes în sumă de 81,63 MDL la KAUFLAND 1140', pkg: maib)!;
+      expect(n.amount, -81.63);
+      expect(n.merchant, 'KAUFLAND 1140');
+    });
+
+    test('transfer către un cont propriu = mutare între conturi', () {
+      final n = parse('maib',
+          'Transferul în sumă de 2500 MDL de pe cardul ***1234 către contul 22500000001 a fost procesat cu succes. Sold disponibil: 9 000 MDL.',
+          pkg: maib)!;
+      expect(n.amount, -2500.00);
+      expect(n.cardLast4, '1234');
+      expect(n.merchant, 'Transfer între conturile tale');
+      expect(n.description, startsWith('A2A de iesire'));
+    });
+
+    test('transfer către alt card = trimis', () {
+      final n = parse('maib',
+          'Transferul în sumă de 500 MDL de pe cardul ***1234 către cardul ***9876 a fost procesat cu succes.',
+          pkg: maib)!;
+      expect(n.amount, -500.00);
+      expect(n.merchant, 'Transfer trimis');
+      expect(n.description, startsWith('P2P de iesire'));
+    });
+
+    test('transfer primit', () {
+      final n = parse('maib', 'Transferul în sumă de 1500 MDL pe cardul ***1234 a fost primit cu succes.',
+          pkg: maib)!;
+      expect(n.amount, 1500.00);
+      expect(n.merchant, 'Transfer primit');
+      expect(n.description, startsWith('P2P de intrare'));
+    });
+
+    test('tranzacția respinsă este ignorată', () {
+      expect(parse('maib', 'Achitare respinsă în sumă de 145 MDL la LINELLA 118', pkg: maib), isNull);
+    });
+  });
 }

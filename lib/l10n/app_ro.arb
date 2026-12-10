@@ -343,5 +343,22 @@
   "updateInstalling": "Confirmă instalarea în fereastra care s-a deschis.",
   "updateAllowInstall": "Permite „Instalare aplicații necunoscute” pentru Finanțe, apoi apasă din nou Actualizează.",
   "updateFailed": "Actualizarea nu a reușit: {error}",
-  "@updateFailed": {"placeholders": {"error": {}}}
+  "@updateFailed": {"placeholders": {"error": {}}},
+  "updateYourVersion": "Versiunea ta: {version}",
+  "@updateYourVersion": {"placeholders": {"version": {}}},
+  "notifRestrictedHelp": "Dacă Android arată „Setare restricționată”: Setări → Aplicații → Finanțe → ⋮ (sus, dreapta) → „Permite setările restricționate”, apoi apasă din nou Permite.",
+  "catSalary": "Salariu",
+  "catReceived": "Transferuri primite",
+  "catSent": "Trimise altor persoane",
+  "fromIncome": "Din venituri",
+  "incomeSpentShare": "Ai cheltuit {percent} din venituri.",
+  "@incomeSpentShare": {"placeholders": {"percent": {}}},
+  "spentMoreThanIncome": "Ai cheltuit cu {amount} mai mult decât ai primit.",
+  "@spentMoreThanIncome": {"placeholders": {"amount": {}}},
+  "leftFromIncome": "Rămas",
+  "otherIncome": "Alte venituri",
+  "incomeWentTo": "Pe ce s-au dus veniturile",
+  "salaryAmount": "salariu {amount}",
+  "@salaryAmount": {"placeholders": {"amount": {}}},
+  "incomeVsExpenses": "Venituri și cheltuieli"
 }

@@ -36,7 +36,7 @@ void main() {
 
     final a2a = st.transactions[1];
     expect(a2a.amount, 3000.00);
-    expect(a2a.merchant, 'Transfer primit');
+    expect(a2a.merchant, 'Transfer între conturile tale');
     expect(a2a.cardLast4, '1234');
 
     final qr = st.transactions.firstWhere((t) => t.description.contains('QR MIA'));
@@ -86,8 +86,8 @@ void main() {
     }
 
     expect(cat('Cashback maib'), Cat.income);
-    expect(cat('Transfer primit'), Cat.transfer);
-    expect(cat('Transfer trimis'), Cat.transfer);
+    expect(cat('Transfer între conturile tale'), Cat.transfer);
+    expect(cat('Transfer trimis'), Cat.sent);
     expect(cat('Credit maib'), Cat.credit);
     expect(cat('Spotify'), Cat.streaming);
     expect(cat('Linella'), Cat.food);

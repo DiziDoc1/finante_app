@@ -1039,4 +1039,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String updateFailed(Object error) {
     return 'Update failed: $error';
   }
+
+  @override
+  String updateYourVersion(Object version) {
+    return 'Your version: $version';
+  }
+
+  @override
+  String get notifRestrictedHelp =>
+      'If Android shows “Restricted setting”: Settings → Apps → Finanțe → ⋮ (top right) → “Allow restricted settings”, then tap Allow again.';
+
+  @override
+  String get catSalary => 'Salary';
+
+  @override
+  String get catReceived => 'Transfers received';
+
+  @override
+  String get catSent => 'Sent to other people';
+
+  @override
+  String get fromIncome => 'From income';
+
+  @override
+  String incomeSpentShare(Object percent) {
+    return 'You spent $percent of your income.';
+  }
+
+  @override
+  String spentMoreThanIncome(Object amount) {
+    return 'You spent $amount more than you received.';
+  }
+
+  @override
+  String get leftFromIncome => 'Left';
+
+  @override
+  String get otherIncome => 'Other income';
+
+  @override
+  String get incomeWentTo => 'Where the income went';
+
+  @override
+  String salaryAmount(Object amount) {
+    return 'salary $amount';
+  }
+
+  @override
+  String get incomeVsExpenses => 'Income and expenses';
 }

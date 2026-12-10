@@ -27,13 +27,14 @@ class _UpdateGateState extends State<UpdateGate> {
 
   Future<void> _check() async {
     try {
-      final update = await UpdateService().availableUpdate(await installedVersion());
+      final installed = await installedVersion();
+      final update = await UpdateService().availableUpdate(installed);
       if (update == null || !mounted) return;
       final ok = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: Text(tr.updateAvailable(update.version)),
-          content: Text(tr.updateDialogBody),
+          title: Text(tr.updateAvailable(update.label)),
+          content: Text('${tr.updateYourVersion('$installed')}\n\n${tr.updateDialogBody}'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr.updateLater)),
             FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr.updateNow)),
@@ -124,7 +125,7 @@ class _UpdateSectionState extends State<UpdateSection> {
       final update = await UpdateService().availableUpdate(installed);
       setState(() {
         _update = update;
-        _status = update == null ? tr.updateUpToDate : tr.updateAvailable(update.version);
+        _status = update == null ? tr.updateUpToDate : tr.updateAvailable(update.label);
       });
     } catch (e) {
       setState(() => _status = tr.updateFailed('$e'));

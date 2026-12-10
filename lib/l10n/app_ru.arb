@@ -275,5 +275,18 @@
   "updateDownloading": "Загрузка обновления…",
   "updateInstalling": "Подтвердите установку в открывшемся окне.",
   "updateAllowInstall": "Разрешите «Установку неизвестных приложений» для Finanțe и снова нажмите «Обновить».",
-  "updateFailed": "Не удалось обновить: {error}"
+  "updateFailed": "Не удалось обновить: {error}",
+  "updateYourVersion": "Ваша версия: {version}",
+  "notifRestrictedHelp": "Если Android показывает «Ограниченная настройка»: Настройки → Приложения → Finanțe → ⋮ (вверху справа) → «Разрешить ограниченные настройки», затем снова нажмите «Разрешить».",
+  "catSalary": "Зарплата",
+  "catReceived": "Полученные переводы",
+  "catSent": "Отправлено другим людям",
+  "fromIncome": "Из доходов",
+  "incomeSpentShare": "Вы потратили {percent} доходов.",
+  "spentMoreThanIncome": "Вы потратили на {amount} больше, чем получили.",
+  "leftFromIncome": "Осталось",
+  "otherIncome": "Прочие доходы",
+  "incomeWentTo": "На что ушли доходы",
+  "salaryAmount": "зарплата {amount}",
+  "incomeVsExpenses": "Доходы и расходы"
 }

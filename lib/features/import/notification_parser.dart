@@ -10,13 +10,19 @@ class ParsedNotification {
   final String? cardLast4;
   final DateTime date;
 
+  /// Text pentru regulile de categorisire. Pentru transferurile maib e scris
+  /// ca în extras („A2A de iesire…”, „P2P de intrare…”), ca aceleași reguli
+  /// să le pună în aceleași categorii.
+  final String description;
+
   const ParsedNotification({
     required this.merchant,
     required this.amount,
     required this.currency,
     required this.cardLast4,
     required this.date,
-  });
+    String? description,
+  }) : description = description ?? merchant;
 
   @override
   String toString() => '$merchant $amount $currency (*$cardLast4)';
@@ -74,6 +80,9 @@ class NotificationParser {
     final all = '$title\n$text';
     if (_declined.hasMatch(all)) return null;
 
+    final maib = _parseMaib(text.isNotEmpty ? text : title, postedAt);
+    if (maib != null) return maib;
+
     // Suma: întâi în text, apoi în titlu.
     _Amount? amt = _findAmount(text) ?? _findAmount(title);
     if (amt == null || amt.value == 0) return null;
@@ -102,6 +111,73 @@ class NotificationParser {
       merchant: merchant,
       amount: round2(signed),
       currency: amt.currency,
+      cardLast4: card,
+      date: postedAt,
+    );
+  }
+
+  // Formatele aplicației maib (maibank), ex.:
+  //   „Achitare cu succes în sumă de 145 MDL la LINELLA 118. Sold disponibil: …”
+  //   „Transferul în sumă de 2500 MDL de pe cardul ***1234 către contul
+  //    22500000000 a fost procesat cu succes. Sold disponibil: 9 000 MDL.”
+  static final _maibSum = RegExp(
+      '^\\s*(.*?)\\s+[îi]n sum[aă] de\\s+$_num\\s*$_cur(?![A-Za-z])(.*)\$',
+      caseSensitive: false,
+      dotAll: true);
+  static final _maibTail = RegExp(
+      r'(\.\s+|\s*[,;]?\s*)(sold\b|disponibil|a fost|(de pe |cu |prin )?cardul\b|[*•]{2,}\d{4})',
+      caseSensitive: false);
+  static final _maibAccount = RegExp(r'c[aă]tre contul\s*(\d{4,})', caseSensitive: false);
+  static final _maibToCard = RegExp(r'c[aă]tre cardul', caseSensitive: false);
+  static final _maibCard = RegExp(r'[*•]{2,}\s?(\d{4})\b');
+
+  ParsedNotification? _parseMaib(String text, DateTime postedAt) {
+    final m = _maibSum.firstMatch(text);
+    if (m == null) return null;
+    final kind = matchForm(m.group(1)!);
+    final value = parseLocaleAmount(m.group(2)!);
+    final currency = _currencyMap[m.group(3)!.toUpperCase()];
+    if (value == null || value == 0 || currency == null) return null;
+    final rest = m.group(4)!;
+    final card = _maibCard.firstMatch(text)?.group(1);
+
+    if (kind.startsWith('TRANSFER')) {
+      final account = _maibAccount.firstMatch(rest)?.group(1);
+      final incoming = account == null &&
+          !_maibToCard.hasMatch(rest) &&
+          (_incoming.hasMatch(text) ||
+              RegExp(r'^\s*pe cardul', caseSensitive: false).hasMatch(rest));
+      final String merchant, description;
+      if (incoming) {
+        merchant = 'Transfer primit';
+        description = 'P2P de intrare pe cardul';
+      } else if (account != null) {
+        merchant = 'Transfer între conturile tale';
+        description = 'A2A de iesire pe cont $account';
+      } else {
+        merchant = 'Transfer trimis';
+        description = 'P2P de iesire de pe cardul';
+      }
+      return ParsedNotification(
+        merchant: merchant,
+        amount: round2(incoming ? value : -value),
+        currency: currency,
+        cardLast4: card,
+        date: postedAt,
+        description: description,
+      );
+    }
+
+    // Plată la comerciant: numele e după „la”, până la „Sold …”/„cardul …”.
+    var name = rest.replaceFirst(RegExp(r'^\s*(la|către|catre|în|in)\s+', caseSensitive: false), '');
+    final cut = _maibTail.firstMatch(name);
+    if (cut != null) name = name.substring(0, cut.start);
+    name = name.replaceAll(RegExp(r'^[\s.,:;\-–]+|[\s.,:;\-–]+$'), '').trim();
+    final incoming = _incoming.hasMatch(kind);
+    return ParsedNotification(
+      merchant: name.isEmpty ? 'Necunoscut' : name,
+      amount: round2(incoming ? value : -value),
+      currency: currency,
       cardLast4: card,
       date: postedAt,
     );

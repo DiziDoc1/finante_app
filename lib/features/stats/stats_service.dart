@@ -20,6 +20,15 @@ class MonthSummary {
   /// Total cheltuit (categorii de tip „expense”), pozitiv.
   final double spent;
   final double income;
+
+  /// Venituri pe categoria exactă (Salariu, Transferuri primite, Venituri).
+  final Map<String, double> incomeByCategory;
+
+  /// Bani trimiși altor persoane (net, după retururi). Nu intră la cheltuieli
+  /// și nici la mutările între conturile tale.
+  final double sentToOthers;
+
+  /// Mutări între conturile tale.
   final double transfersIn;
   final double transfersOut;
 
@@ -36,6 +45,8 @@ class MonthSummary {
     required this.month,
     required this.spent,
     required this.income,
+    this.incomeByCategory = const {},
+    this.sentToOthers = 0,
     required this.transfersIn,
     required this.transfersOut,
     required this.byRoot,
@@ -46,6 +57,14 @@ class MonthSummary {
   });
 
   double rootSpent(String id) => byRoot[id] ?? 0;
+
+  double get salary => incomeByCategory[Cat.salary] ?? 0;
+
+  /// Cât din venituri s-a dus pe cheltuieli (0.64 = 64%); null fără venituri.
+  double? get spentShareOfIncome => income > 0 ? spent / income : null;
+
+  /// Ce a rămas din venituri după cheltuieli și banii trimiși altora.
+  double get leftFromIncome => income - spent - sentToOthers;
 }
 
 /// Agregări pentru dashboard, statistici și sfaturi.
@@ -77,7 +96,8 @@ class StatsService {
       final cut = DateTime(month.year, month.month, untilDay + 1);
       if (cut.isBefore(to)) to = cut;
     }
-    double spent = 0, income = 0, tIn = 0, tOut = 0;
+    double spent = 0, income = 0, sent = 0, tIn = 0, tOut = 0;
+    final incomeByCat = <String, double>{};
     var count = 0;
     final byRoot = <String, double>{};
     final byCat = <String, double>{};
@@ -89,6 +109,12 @@ class StatsService {
       final kind = kindOf(t.categoryId);
       if (kind == 'income') {
         income += t.amount;
+        final cid = t.categoryId ?? Cat.income;
+        incomeByCat.update(cid, (x) => x + t.amount, ifAbsent: () => t.amount);
+        continue;
+      }
+      if (kind == 'transfer' && t.categoryId == Cat.sent) {
+        sent += -t.amount;
         continue;
       }
       if (kind == 'transfer') {
@@ -120,6 +146,8 @@ class StatsService {
       month: from,
       spent: spent,
       income: income,
+      incomeByCategory: incomeByCat,
+      sentToOthers: sent,
       transfersIn: tIn,
       transfersOut: tOut,
       byRoot: byRoot,

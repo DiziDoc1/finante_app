@@ -1041,4 +1041,52 @@ class AppLocalizationsRo extends AppLocalizations {
   String updateFailed(Object error) {
     return 'Actualizarea nu a reușit: $error';
   }
+
+  @override
+  String updateYourVersion(Object version) {
+    return 'Versiunea ta: $version';
+  }
+
+  @override
+  String get notifRestrictedHelp =>
+      'Dacă Android arată „Setare restricționată”: Setări → Aplicații → Finanțe → ⋮ (sus, dreapta) → „Permite setările restricționate”, apoi apasă din nou Permite.';
+
+  @override
+  String get catSalary => 'Salariu';
+
+  @override
+  String get catReceived => 'Transferuri primite';
+
+  @override
+  String get catSent => 'Trimise altor persoane';
+
+  @override
+  String get fromIncome => 'Din venituri';
+
+  @override
+  String incomeSpentShare(Object percent) {
+    return 'Ai cheltuit $percent din venituri.';
+  }
+
+  @override
+  String spentMoreThanIncome(Object amount) {
+    return 'Ai cheltuit cu $amount mai mult decât ai primit.';
+  }
+
+  @override
+  String get leftFromIncome => 'Rămas';
+
+  @override
+  String get otherIncome => 'Alte venituri';
+
+  @override
+  String get incomeWentTo => 'Pe ce s-au dus veniturile';
+
+  @override
+  String salaryAmount(Object amount) {
+    return 'salariu $amount';
+  }
+
+  @override
+  String get incomeVsExpenses => 'Venituri și cheltuieli';
 }

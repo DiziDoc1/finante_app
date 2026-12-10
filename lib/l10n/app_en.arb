@@ -275,5 +275,18 @@
   "updateDownloading": "Downloading the update…",
   "updateInstalling": "Confirm the installation in the window that opened.",
   "updateAllowInstall": "Allow “Install unknown apps” for Finanțe, then tap Update again.",
-  "updateFailed": "Update failed: {error}"
+  "updateFailed": "Update failed: {error}",
+  "updateYourVersion": "Your version: {version}",
+  "notifRestrictedHelp": "If Android shows “Restricted setting”: Settings → Apps → Finanțe → ⋮ (top right) → “Allow restricted settings”, then tap Allow again.",
+  "catSalary": "Salary",
+  "catReceived": "Transfers received",
+  "catSent": "Sent to other people",
+  "fromIncome": "From income",
+  "incomeSpentShare": "You spent {percent} of your income.",
+  "spentMoreThanIncome": "You spent {amount} more than you received.",
+  "leftFromIncome": "Left",
+  "otherIncome": "Other income",
+  "incomeWentTo": "Where the income went",
+  "salaryAmount": "salary {amount}",
+  "incomeVsExpenses": "Income and expenses"
 }
