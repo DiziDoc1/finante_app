@@ -17,6 +17,7 @@ Future<void> main() async {
 
   // Pe PC baza de date e cea principală; telefonul are o copie sincronizată.
   final db = AppDatabase.open(isServer: isDesktop);
+  await db.loadClockOffset();
 
   late final BackgroundServices background;
   final container = ProviderContainer(overrides: [

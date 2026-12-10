@@ -224,7 +224,7 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get newCodeMessage =>
-      'Telefoanele asociate deja vor trebui să scaneze din nou codul QR.';
+      'Telefoanele asociate vor fi deconectate și vor trebui să scaneze din nou codul QR.';
 
   @override
   String get generate => 'Generează';
@@ -934,11 +934,6 @@ class AppLocalizationsRo extends AppLocalizations {
       'Un dispozitiv din rețea răspunde în locul PC-ului, dar nu poate dovedi că este PC-ul asociat. Datele nu au fost trimise. Scanează din nou codul QR de pe PC.';
 
   @override
-  String syncClockSkew(Object minutes) {
-    return 'Ceasul telefonului diferă de cel al PC-ului cu $minutes min. Corectează ora pe dispozitivul greșit, altfel unele modificări se pot pierde.';
-  }
-
-  @override
   String diagnosticModeUntil(Object time) {
     return 'Pornit până la $time.';
   }
@@ -1006,5 +1001,31 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String receiptNote(Object items) {
     return 'Produse: $items';
+  }
+
+  @override
+  String get syncErrPairingClosed =>
+      'PC-ul nu acceptă acum telefoane noi. Pe PC deschide Setări → Arată codul QR și încearcă din nou.';
+
+  @override
+  String get syncErrDeviceRevoked =>
+      'PC-ul nu mai recunoaște acest telefon. Pe PC deschide Arată codul QR, apoi pe telefon scanează-l din nou.';
+
+  @override
+  String get pairedDevices => 'Telefoane asociate';
+
+  @override
+  String get noPairedDevices => 'Niciun telefon asociat încă.';
+
+  @override
+  String get removeDevice => 'Elimină telefonul';
+
+  @override
+  String get pairingWindowHelp =>
+      'Un telefon nou se poate asocia doar cât timp codul QR e afișat aici (cel mult 10 minute).';
+
+  @override
+  String deviceAdded(Object time) {
+    return 'asociat: $time';
   }
 }

@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:math';
 
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as io;
@@ -12,8 +11,9 @@ import 'sync_security.dart';
 
 const syncPort = 8787;
 
-/// 2 = HTTPS cu certificatul PC-ului verificat după amprentă (1 = HTTP simplu).
-const syncProtocolVersion = 2;
+/// 3 = HTTPS, PC verificat după amprentă, telefon verificat prin semnătură
+/// (2 = fără semnătura telefonului, 1 = HTTP simplu).
+const syncProtocolVersion = 3;
 
 /// Cel mai mare pachet acceptat la `/sync/push`.
 const maxPushBytes = 64 * 1024 * 1024;
@@ -55,8 +55,45 @@ class PairingInfo {
   }
 }
 
+/// Un telefon asociat cu PC-ul: cheia lui publică (vezi [DeviceKey]).
+class PairedDevice {
+  final String id;
+  final String name;
+  final String publicKey;
+  final DateTime addedAt;
+  final DateTime? lastSeen;
+  const PairedDevice(this.id, this.name, this.publicKey, this.addedAt, this.lastSeen);
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'publicKey': publicKey,
+        'addedAt': addedAt.millisecondsSinceEpoch,
+        if (lastSeen != null) 'lastSeen': lastSeen!.millisecondsSinceEpoch,
+      };
+
+  static PairedDevice fromJson(Map<String, dynamic> j) => PairedDevice(
+      j['id'] as String,
+      j['name'] as String,
+      j['publicKey'] as String,
+      DateTime.fromMillisecondsSinceEpoch(j['addedAt'] as int),
+      j['lastSeen'] == null ? null : DateTime.fromMillisecondsSinceEpoch(j['lastSeen'] as int));
+
+  PairedDevice seenNow() => PairedDevice(id, name, publicKey, addedAt, DateTime.now());
+}
+
 /// Server HTTPS mic care rulează în aplicația de pe PC. Telefonul îi trimite
 /// modificările lui (push) și primește modificările de pe PC (pull).
+///
+/// Verificarea în ambele sensuri, la fiecare sincronizare:
+/// * telefonul verifică PC-ul: certificatul cu amprenta din codul QR și
+///   dovada [pairingProof] de la `/health`;
+/// * PC-ul verifică telefonul: îi dă o provocare nouă (`/challenge`), iar
+///   telefonul o semnează cu cheia lui ([DeviceKey]), înregistrată la asociere.
+///   Doar atunci primește o sesiune de 10 minute pentru push/pull.
+///
+/// Codul de asociere servește doar la înregistrarea unui telefon nou și doar
+/// cât timp codul QR e afișat pe PC ([openPairing]).
 class SyncServer {
   final AppDatabase db;
   HttpServer? _server;
@@ -64,6 +101,13 @@ class SyncServer {
   Future<ServerIdentity>? _identity;
   DateTime? lastSyncAt;
   String? lastClient;
+  DateTime? _pairingUntil;
+  final _challenges = <String, DateTime>{};
+  final _sessions = <String, ({String deviceId, DateTime expires})>{};
+
+  static const pairingWindow = Duration(minutes: 10);
+  static const challengeLifetime = Duration(minutes: 1);
+  static const sessionLifetime = Duration(minutes: 10);
 
   SyncServer(this.db);
 
@@ -74,20 +118,40 @@ class SyncServer {
     if (_token != null) return _token!;
     var t = await db.getValue('sync_token');
     if (t == null) {
-      t = _randomToken();
+      t = randomToken();
       await db.setValue('sync_token', t);
     }
     return _token = t;
   }
 
+  /// Cod nou: telefoanele asociate sunt deconectate și trebuie să scaneze din
+  /// nou codul QR.
   Future<void> regenerateToken() async {
-    _token = _randomToken();
+    _token = randomToken();
     await db.setValue('sync_token', _token);
+    await _saveDevices(const []);
+    _sessions.clear();
   }
 
-  static String _randomToken() {
-    final r = Random.secure();
-    return base64Url.encode(List<int>.generate(24, (_) => r.nextInt(256))).replaceAll('=', '');
+  /// Permite asocierea unui telefon nou (cât timp codul QR e afișat).
+  void openPairing([Duration d = pairingWindow]) => _pairingUntil = DateTime.now().add(d);
+  void closePairing() => _pairingUntil = null;
+  bool get pairingOpen => _pairingUntil != null && DateTime.now().isBefore(_pairingUntil!);
+
+  Future<List<PairedDevice>> devices() async {
+    final raw = await db.getValue('sync_devices');
+    if (raw == null) return [];
+    return [
+      for (final j in jsonDecode(raw) as List) PairedDevice.fromJson(j as Map<String, dynamic>)
+    ];
+  }
+
+  Future<void> _saveDevices(List<PairedDevice> list) =>
+      db.setValue('sync_devices', jsonEncode([for (final d in list) d.toJson()]));
+
+  Future<void> removeDevice(String id) async {
+    await _saveDevices([for (final d in await devices()) if (d.id != id) d]);
+    _sessions.removeWhere((_, s) => s.deviceId == id);
   }
 
   /// Certificatul TLS al PC-ului; se generează la prima pornire. Apelurile
@@ -138,9 +202,12 @@ class SyncServer {
       ..get('/health', (Request r) async => _json({
             'app': 'finante',
             'protocol': syncProtocolVersion,
-            'serverTime': DateTime.now().millisecondsSinceEpoch,
+            'serverTime': db.clock().millisecondsSinceEpoch,
             'proof': pairingProof(await token(), id.fingerprint),
           }))
+      ..post('/pair', _pair)
+      ..get('/challenge', _challenge)
+      ..post('/session', (Request r) => _session(r, id.fingerprint))
       ..post('/sync/push', _push)
       ..get('/sync/pull', _pull);
 
@@ -165,14 +232,79 @@ class SyncServer {
         return inner(req);
       };
 
+  /// `/pair` cere codul de asociere; `/sync/*` cere o sesiune deschisă cu
+  /// semnătura telefonului. `/health`, `/challenge` și `/session` nu dau acces
+  /// la date.
   Middleware _auth() => (inner) => (req) async {
-        if (req.url.path == 'health') return inner(req);
+        final path = req.url.path;
         final h = req.headers['authorization'] ?? '';
-        if (!constantTimeEquals(h, 'Bearer ${await token()}')) {
-          return Response(401, body: 'token invalid');
+        if (path == 'pair') {
+          if (!constantTimeEquals(h, 'Bearer ${await token()}')) {
+            return Response(401, body: 'token invalid');
+          }
+        } else if (path.startsWith('sync/')) {
+          final now = DateTime.now();
+          _sessions.removeWhere((_, s) => s.expires.isBefore(now));
+          final s = h.startsWith('Bearer ') ? _sessions[h.substring(7)] : null;
+          if (s == null) return Response(401, body: 'session invalid');
+          return inner(req.change(context: {'finante.device': s.deviceId}));
         }
         return inner(req);
       };
+
+  Future<Response> _pair(Request req) async {
+    if (!pairingOpen) return Response.forbidden('pairing closed');
+    final body = jsonDecode(await req.readAsString()) as Map<String, dynamic>;
+    final publicKey = body['publicKey'] as String? ?? '';
+    if (!isDevicePublicKey(publicKey)) return Response(400, body: 'bad key');
+    final name = (body['name'] as String?)?.trim();
+    final id = deviceIdOf(publicKey);
+    final list = [
+      for (final d in await devices()) if (d.id != id) d,
+      PairedDevice(
+          id, name == null || name.isEmpty ? 'Telefon' : name, publicKey, DateTime.now(), null),
+    ];
+    await _saveDevices(list);
+    return _json({'ok': true, 'deviceId': id});
+  }
+
+  Response _challenge(Request req) {
+    final now = DateTime.now();
+    _challenges.removeWhere((_, exp) => exp.isBefore(now));
+    if (_challenges.length > 256) _challenges.clear();
+    final nonce = randomToken(32);
+    _challenges[nonce] = now.add(challengeLifetime);
+    return _json({'nonce': nonce});
+  }
+
+  Future<Response> _session(Request req, String serverFingerprint) async {
+    final body = jsonDecode(await req.readAsString()) as Map<String, dynamic>;
+    final nonce = body['nonce'] as String? ?? '';
+    final deviceId = body['deviceId'] as String? ?? '';
+    final signature = body['signature'] as String? ?? '';
+    // Provocarea se folosește o singură dată.
+    final exp = _challenges.remove(nonce);
+    if (exp == null || exp.isBefore(DateTime.now())) {
+      return Response(401, body: 'challenge invalid');
+    }
+    final list = await devices();
+    final device = list.where((d) => d.id == deviceId).firstOrNull;
+    if (device == null) return Response(401, body: 'device unknown');
+    final message =
+        sessionMessage(nonce: nonce, serverFingerprint: serverFingerprint, deviceId: deviceId);
+    if (!verifyDeviceSignature(device.publicKey, message, signature)) {
+      return Response(401, body: 'signature invalid');
+    }
+    final session = randomToken(32);
+    _sessions[session] = (deviceId: deviceId, expires: DateTime.now().add(sessionLifetime));
+    await _saveDevices([for (final d in list) d.id == deviceId ? d.seenNow() : d]);
+    return _json({'session': session, 'expiresIn': sessionLifetime.inSeconds});
+  }
+
+  Future<String?> _deviceName(Request req) async {
+    final id = req.context['finante.device'] as String?;
+    return (await devices()).where((d) => d.id == id).firstOrNull?.name;
+  }
 
   Future<Response> _push(Request req) async {
     if ((req.contentLength ?? 0) > maxPushBytes) {
@@ -182,7 +314,7 @@ class SyncServer {
     final bundle = SyncBundle.fromJson(body);
     final applied = await db.applyRemote(bundle);
     lastSyncAt = DateTime.now();
-    lastClient = body['deviceName'] as String?;
+    lastClient = await _deviceName(req);
     return _json({'ok': true, 'received': bundle.length, 'applied': applied});
   }
 
@@ -190,6 +322,7 @@ class SyncServer {
     final since = int.tryParse(req.url.queryParameters['since'] ?? '0') ?? 0;
     final b = await db.changedSince(since);
     lastSyncAt = DateTime.now();
+    lastClient = await _deviceName(req);
     return _json({
       ...b.toJson(),
       'cursor': b.isEmpty ? since : b.maxServerStamp,

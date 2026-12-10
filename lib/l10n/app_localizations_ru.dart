@@ -224,7 +224,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get newCodeMessage =>
-      'Уже связанным телефонам придётся снова отсканировать QR-код.';
+      'Привязанные телефоны будут отключены, и им придётся снова отсканировать QR-код.';
 
   @override
   String get generate => 'Создать';
@@ -935,11 +935,6 @@ class AppLocalizationsRu extends AppLocalizations {
       'В сети отвечает устройство, которое не может подтвердить, что это связанный ПК. Данные не отправлены. Отсканируйте QR-код с ПК заново.';
 
   @override
-  String syncClockSkew(Object minutes) {
-    return 'Часы телефона расходятся с часами ПК на $minutes мин. Исправьте время на устройстве с неверными часами, иначе часть изменений может потеряться.';
-  }
-
-  @override
   String diagnosticModeUntil(Object time) {
     return 'Включён до $time.';
   }
@@ -1005,5 +1000,31 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String receiptNote(Object items) {
     return 'Товары: $items';
+  }
+
+  @override
+  String get syncErrPairingClosed =>
+      'ПК сейчас не принимает новые телефоны. На ПК откройте Настройки → Показать QR-код и попробуйте снова.';
+
+  @override
+  String get syncErrDeviceRevoked =>
+      'ПК больше не узнаёт этот телефон. На ПК откройте «Показать QR-код», затем отсканируйте его телефоном.';
+
+  @override
+  String get pairedDevices => 'Привязанные телефоны';
+
+  @override
+  String get noPairedDevices => 'Пока нет привязанных телефонов.';
+
+  @override
+  String get removeDevice => 'Отвязать телефон';
+
+  @override
+  String get pairingWindowHelp =>
+      'Новый телефон можно привязать только пока здесь показан QR-код (не дольше 10 минут).';
+
+  @override
+  String deviceAdded(Object time) {
+    return 'привязан: $time';
   }
 }

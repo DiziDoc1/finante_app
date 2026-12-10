@@ -1,7 +1,11 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:finante_app/core/db/database.dart';
 import 'package:finante_app/core/sync/sync_client.dart';
+import 'package:finante_app/core/sync/sync_security.dart';
 import 'package:finante_app/core/sync/sync_server.dart';
 import 'package:finante_app/features/categories/defaults.dart';
 import 'package:finante_app/features/import/import_service.dart';
@@ -109,6 +113,7 @@ void main() {
 
     final client = SyncClient(phone);
     await client.savePairing(PairingInfo(['127.0.0.1'], syncPort, await server.token()));
+    server.openPairing(); // codul QR afișat pe PC: telefonul se poate înregistra
 
     // 1. Pe PC se importă extrasul.
     await ImportService(pc).importMaibPdf(sampleStatement());
@@ -205,10 +210,135 @@ void main() {
     expect(server.lastSyncAt, isNull, reason: 'PC-ul nu a primit nicio cerere autentificată');
     expect((await phone.dirtyRows()).isEmpty, isFalse, reason: 'notificarea a rămas netrimisă');
 
-    // Cu asocierea corectă, sincronizarea merge și raportează diferența de ceas.
+    // Cu asocierea corectă (și codul QR afișat pe PC), sincronizarea merge.
+    server.openPairing();
     await client.savePairing(qr);
     final r = await client.sync();
     expect(r.pushed, 1);
     expect(r.clockSkew.inMinutes.abs(), lessThan(1));
+  });
+
+  test('o modificare bate mereu versiunea peste care a fost făcută', () async {
+    final db = AppDatabase(NativeDatabase.memory(), isServer: false, clock: () => DateTime(2020));
+    addTearDown(db.close);
+    final y2020 = DateTime(2020).millisecondsSinceEpoch;
+    final y2030 = DateTime(2030).millisecondsSinceEpoch;
+    expect(db.editStamp(null), y2020);
+    expect(db.editStamp(y2030), y2030 + 1, reason: 'versiunea veche are o oră „din viitor”');
+    db.clockOffsetMs = 1000;
+    expect(db.editStamp(null), y2020 + 1000, reason: 'ora telefonului corectată la ora PC-ului');
+  });
+
+  test('ceasul greșit al telefonului nu decide ce modificare rămâne', () async {
+    final pc = memDb(server: true);
+    // Ceasul telefonului rămâne în urmă cu 2 ore.
+    final phone = AppDatabase(NativeDatabase.memory(),
+        isServer: false, clock: () => DateTime.now().subtract(const Duration(hours: 2)));
+    final server = SyncServer(pc);
+    await server.start();
+    addTearDown(() async {
+      await server.stop();
+      await pc.close();
+      await phone.close();
+    });
+    final client = SyncClient(phone);
+    final qr = await server.pairingInfo();
+    await client.savePairingForRegistration(
+        PairingInfo(['127.0.0.1'], syncPort, qr.token, fingerprint: qr.fingerprint));
+    server.openPairing();
+    await ImportService(pc).importMaibPdf(sampleStatement());
+    await client.sync();
+    expect(phone.clockOffsetMs, closeTo(const Duration(hours: 2).inMilliseconds, 5000));
+
+    final t = (await pc.transactionsBetween(DateTime(2026, 11), DateTime(2026, 12))).first;
+    // Întâi se modifică pe PC...
+    await pc.saveTransaction(t.toCompanion(false).copyWith(note: const Value('PC')));
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    // ...apoi pe telefon, încă pe copia veche: modificarea mai nouă câștigă,
+    // deși ceasul telefonului arată cu 2 ore mai devreme.
+    final mine = (await phone.transactionsBetween(DateTime(2026, 11), DateTime(2026, 12)))
+        .firstWhere((x) => x.id == t.id);
+    await phone.saveTransaction(mine.toCompanion(false).copyWith(note: const Value('telefon')));
+    await client.sync();
+
+    Future<String?> noteOn(AppDatabase db) async =>
+        (await db.transactionsBetween(DateTime(2026, 11), DateTime(2026, 12)))
+            .firstWhere((x) => x.id == t.id)
+            .note;
+    expect(await noteOn(pc), 'telefon');
+    expect(await noteOn(phone), 'telefon');
+  });
+
+  test('PC-ul verifică telefonul la fiecare sincronizare', () async {
+    final pc = memDb(server: true);
+    final phone = memDb(server: false);
+    final server = SyncServer(pc);
+    await server.start();
+    addTearDown(() async {
+      await server.stop();
+      await pc.close();
+      await phone.close();
+    });
+    final client = SyncClient(phone);
+    final qr = await server.pairingInfo();
+    await client.savePairingForRegistration(
+        PairingInfo(['127.0.0.1'], syncPort, qr.token, fingerprint: qr.fingerprint));
+    await ImportService(phone).ingestNotification(
+      packageName: 'com.google.android.apps.walletnfcrel',
+      title: 'Decathlon',
+      text: '450,00 L',
+      postedAt: DateTime(2026, 12, 3, 12),
+    );
+    Matcher error(String m) => throwsA(isA<SyncException>().having((e) => e.message, 'message', m));
+
+    // 1. Codul QR nu e afișat pe PC → un telefon nou nu e acceptat, chiar cu codul corect.
+    await expectLater(client.sync(), error(tr.syncErrPairingClosed));
+    expect(await server.devices(), isEmpty);
+    expect(server.lastSyncAt, isNull);
+
+    // 2. Cu codul QR afișat, telefonul își înregistrează cheia și sincronizează.
+    server.openPairing();
+    expect((await client.sync()).pushed, 1);
+    server.closePairing();
+    final device = (await server.devices()).single;
+    expect(device.id, (await client.deviceKey()).id);
+    expect(device.lastSeen, isNotNull);
+    // Următoarele sincronizări merg cu asocierea închisă: telefonul semnează provocarea.
+    expect((await client.sync()).pushed, 0);
+
+    final raw = HttpClient(context: SecurityContext(withTrustedRoots: false))
+      ..badCertificateCallback = (_, _, _) => true;
+    addTearDown(() => raw.close(force: true));
+    Future<(int, String)> call(String method, String path, {String? auth, Object? body}) async {
+      final req = await raw.openUrl(method, Uri.parse('https://127.0.0.1:$syncPort$path'));
+      if (auth != null) req.headers.set('authorization', 'Bearer $auth');
+      if (body != null) {
+        req.headers.contentType = ContentType.json;
+        req.write(jsonEncode(body));
+      }
+      final res = await req.close();
+      return (res.statusCode, await res.transform(utf8.decoder).join());
+    }
+
+    // 3. Cine are doar codul de asociere nu ajunge la date.
+    expect((await call('GET', '/sync/pull?since=0', auth: qr.token)).$1, 401);
+
+    // 4. O semnătură cu altă cheie nu deschide o sesiune.
+    final nonce = jsonDecode((await call('GET', '/challenge')).$2)['nonce'] as String;
+    final forged = DeviceKey.generate().sign(
+        sessionMessage(nonce: nonce, serverFingerprint: qr.fingerprint!, deviceId: device.id));
+    expect(
+        (await call('POST', '/session',
+                body: {'deviceId': device.id, 'nonce': nonce, 'signature': forged}))
+            .$1,
+        401);
+
+    // 5. Telefonul eliminat pe PC nu mai sincronizează.
+    await server.removeDevice(device.id);
+    await expectLater(client.sync(), error(tr.syncErrDeviceRevoked));
+
+    // 6. „Cod nou” pe PC: telefonul vechi află că trebuie să scaneze din nou codul QR.
+    await server.regenerateToken();
+    await expectLater(client.sync(), error(tr.syncErrBadToken));
   });
 }

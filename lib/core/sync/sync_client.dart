@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
@@ -15,8 +16,9 @@ class SyncResult {
   final int pulled;
   final String host;
 
-  /// Ceasul PC-ului minus ceasul telefonului. Conflictele se rezolvă după
-  /// ora fiecărui dispozitiv, deci o diferență mare poate pierde corecturi.
+  /// Ceasul PC-ului minus ceasul telefonului. Telefonul îl folosește ca să
+  /// noteze modificările în ora PC-ului (vezi [AppDatabase.editStamp]), deci
+  /// un ceas greșit pe telefon nu mai influențează ce versiune câștigă.
   final Duration clockSkew;
   const SyncResult(this.pushed, this.pulled, this.host, {this.clockSkew = Duration.zero});
 }
@@ -38,10 +40,12 @@ class _Found {
 
 /// Clientul de sincronizare de pe telefon.
 ///
-/// Vorbește cu PC-ul doar prin HTTPS și are încredere doar în certificatul
-/// PC-ului cu care a fost asociat: amprenta vine din codul QR sau, la
-/// asocierea manuală, din prima conexiune verificată cu [pairingProof].
-/// Codul de asociere se trimite numai după această verificare.
+/// La fiecare sincronizare, înainte de orice date:
+/// 1. verifică PC-ul: HTTPS doar cu certificatul PC-ului asociat (amprenta din
+///    codul QR sau, la asocierea manuală, aflată cu dovada [pairingProof]);
+/// 2. se dovedește pe sine: semnează cu cheia telefonului ([DeviceKey]) o
+///    provocare nouă de la PC și primește o sesiune scurtă.
+/// Codul de asociere se trimite doar la prima înregistrare a telefonului.
 class SyncClient {
   final AppDatabase db;
   bool _busy = false;
@@ -55,10 +59,63 @@ class SyncClient {
 
   Future<void> savePairing(PairingInfo p) => db.setValue('pairing', p.encode());
 
+  Future<void> savePairingForRegistration(PairingInfo p) async {
+    await savePairing(p);
+    await db.setValue('device_registered', null);
+  }
+
   Future<void> unpair() async {
     await db.setValue('pairing', null);
     await db.setValue('sync_cursor', null);
     await db.setValue('sync_host', null);
+    await db.setValue('device_registered', null);
+  }
+
+  /// Cheia acestui telefon; se generează o singură dată.
+  Future<DeviceKey> deviceKey() async {
+    final priv = await db.getValue('device_key_private');
+    final pub = await db.getValue('device_key_public');
+    if (priv != null && pub != null) return DeviceKey(priv, pub);
+    final k = await Isolate.run(DeviceKey.generate);
+    await db.setValue('device_key_private', k.privatePem);
+    await db.setValue('device_key_public', k.publicPem);
+    return k;
+  }
+
+  /// Înregistrează cheia telefonului pe PC (o singură dată per PC). Merge doar
+  /// cât timp codul QR e afișat pe PC.
+  Future<void> _register(
+      http.Client client, String base, PairingInfo p, DeviceKey key, String name) async {
+    final r = await client
+        .post(Uri.parse('$base/pair'),
+            headers: {
+              'authorization': 'Bearer ${p.token}',
+              'content-type': 'application/json; charset=utf-8',
+            },
+            body: jsonEncode({'name': name, 'publicKey': key.publicPem}))
+        .timeout(const Duration(seconds: 15));
+    if (r.statusCode == 403) throw SyncException(tr.syncErrPairingClosed);
+    _check(r);
+    await db.setValue('device_registered', p.fingerprint);
+  }
+
+  /// Deschide o sesiune: semnează provocarea PC-ului cu cheia telefonului.
+  /// Întoarce null dacă PC-ul nu (mai) cunoaște telefonul.
+  Future<String?> _openSession(
+      http.Client client, String base, String serverFingerprint, DeviceKey key) async {
+    final c = await client.get(Uri.parse('$base/challenge')).timeout(const Duration(seconds: 15));
+    _check(c);
+    final nonce = (jsonDecode(c.body) as Map<String, dynamic>)['nonce'] as String;
+    final signature = key.sign(sessionMessage(
+        nonce: nonce, serverFingerprint: serverFingerprint, deviceId: key.id));
+    final r = await client
+        .post(Uri.parse('$base/session'),
+            headers: {'content-type': 'application/json; charset=utf-8'},
+            body: jsonEncode({'deviceId': key.id, 'nonce': nonce, 'signature': signature}))
+        .timeout(const Duration(seconds: 15));
+    if (r.statusCode == 401) return null;
+    _check(r);
+    return (jsonDecode(r.body) as Map<String, dynamic>)['session'] as String;
   }
 
   /// Verifică dacă PC-ul răspunde la una din adrese și dacă e chiar PC-ul
@@ -71,13 +128,20 @@ class SyncClient {
     final preferred = await db.getValue('sync_host');
     final hosts = [?preferred, ...p.hosts.where((h) => h != preferred)];
     var untrusted = false;
+    var staleToken = false;
     for (final h in hosts) {
       final probe = await _probe(h, p.port);
       if (probe == null) continue;
-      final (:fingerprint, :body) = probe;
+      final (:fingerprint, :body, sentAt: _, receivedAt: _) = probe;
       final proofOk = body['proof'] is String &&
           constantTimeEquals(body['proof'] as String, pairingProof(p.token, fingerprint));
       final pinOk = p.fingerprint == null || p.fingerprint == fingerprint;
+      if (pinOk && !proofOk && p.fingerprint != null) {
+        // E chiar PC-ul asociat (are cheia certificatului), dar codul s-a
+        // schimbat („Cod nou” pe PC).
+        staleToken = true;
+        continue;
+      }
       if (!proofOk || !pinOk) {
         untrusted = true;
         continue;
@@ -85,18 +149,23 @@ class SyncClient {
       if (p.fingerprint == null) await savePairing(p.withFingerprint(fingerprint));
       await db.setValue('sync_host', h);
       final serverTime = (body['serverTime'] as num?)?.toInt();
-      final skew = serverTime == null
-          ? Duration.zero
-          : Duration(milliseconds: serverTime - DateTime.now().millisecondsSinceEpoch);
+      var skew = Duration.zero;
+      if (serverTime != null) {
+        // Ora PC-ului corespunde mijlocului cererii (fără întârzierea rețelei).
+        skew = Duration(milliseconds: serverTime - (probe.sentAt + probe.receivedAt) ~/ 2);
+        await db.setClockOffset(skew.inMilliseconds);
+      }
       return _Found(h, fingerprint, skew);
     }
     if (untrusted) throw SyncException(tr.syncErrUntrusted);
+    if (staleToken) throw SyncException(tr.syncErrBadToken);
     return null;
   }
 
   /// Cere `/health` fără să trimită nimic secret. Acceptă orice certificat,
   /// dar întoarce amprenta lui, ca apelantul să verifice dovada.
-  Future<({String fingerprint, Map<String, dynamic> body})?> _probe(String host, int port) async {
+  Future<({String fingerprint, Map<String, dynamic> body, int sentAt, int receivedAt})?> _probe(
+      String host, int port) async {
     String? seen;
     final hc = HttpClient(context: SecurityContext(withTrustedRoots: false))
       ..connectionTimeout = const Duration(seconds: 3)
@@ -106,12 +175,14 @@ class SyncClient {
       };
     try {
       final req = await hc.getUrl(Uri.parse('https://$host:$port/health'));
+      final sentAt = db.clock().millisecondsSinceEpoch;
       final res = await req.close().timeout(const Duration(seconds: 3));
+      final receivedAt = db.clock().millisecondsSinceEpoch;
       final text = await res.transform(utf8.decoder).join().timeout(const Duration(seconds: 3));
       if (res.statusCode != 200 || seen == null) return null;
       final body = jsonDecode(text);
       if (body is! Map<String, dynamic> || body['app'] != 'finante') return null;
-      return (fingerprint: seen!, body: body);
+      return (fingerprint: seen!, body: body, sentAt: sentAt, receivedAt: receivedAt);
     } catch (_) {
       return null;
     } finally {
@@ -137,12 +208,30 @@ class SyncClient {
         throw SyncException(tr.syncErrNoResponse);
       }
       final base = 'https://${found.host}:${p.port}';
-      final headers = {
-        'authorization': 'Bearer ${p.token}',
-        'content-type': 'application/json; charset=utf-8',
-      };
+      final pinned = (await pairing())!; // cu amprenta reținută de _find
+      final key = await deviceKey();
       final client = _pinnedClient(found.fingerprint);
       try {
+        if (await db.getValue('device_registered') != found.fingerprint) {
+          await _register(client, base, pinned, key, deviceName);
+        }
+        var session = await _openSession(client, base, found.fingerprint, key);
+        if (session == null) {
+          // PC-ul nu mai cunoaște telefonul (eliminat sau cod nou): se poate
+          // înregistra din nou doar dacă pe PC e afișat codul QR.
+          await db.setValue('device_registered', null);
+          try {
+            await _register(client, base, pinned, key, deviceName);
+          } on SyncException {
+            throw SyncException(tr.syncErrDeviceRevoked);
+          }
+          session = await _openSession(client, base, found.fingerprint, key);
+          if (session == null) throw SyncException(tr.syncErrDeviceRevoked);
+        }
+        final headers = {
+          'authorization': 'Bearer $session',
+          'content-type': 'application/json; charset=utf-8',
+        };
         // 1. Push
         final dirty = await db.dirtyRows();
         if (!dirty.isEmpty) {

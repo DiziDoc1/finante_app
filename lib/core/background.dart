@@ -98,12 +98,8 @@ class BackgroundServices with WidgetsBindingObserver {
     status.update(SyncStatus(running: true, message: tr.syncing, lastOk: prev.lastOk));
     try {
       final r = await client.sync();
-      final skewMin = r.clockSkew.inMinutes.abs();
       status.update(SyncStatus(
-          message: [
-            tr.syncedWithPc(r.pushed, r.pulled),
-            if (skewMin >= 2) tr.syncClockSkew(skewMin),
-          ].join('\n'),
+          message: tr.syncedWithPc(r.pushed, r.pulled),
           lastOk: DateTime.now()));
     } catch (e) {
       status.update(SyncStatus(message: '$e', error: true, lastOk: prev.lastOk));

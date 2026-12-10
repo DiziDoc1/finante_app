@@ -72,7 +72,7 @@
   "hideQr": "Ascunde codul QR",
   "showQr": "Arată codul QR",
   "newCodeTitle": "Generezi un cod nou?",
-  "newCodeMessage": "Telefoanele asociate deja vor trebui să scaneze din nou codul QR.",
+  "newCodeMessage": "Telefoanele asociate vor fi deconectate și vor trebui să scaneze din nou codul QR.",
   "generate": "Generează",
   "newCode": "Cod nou",
   "manualPairInfo": "Manual: adresa {host}, cod {token}",
@@ -307,8 +307,6 @@
   "syncErrServer": "Eroare server ({code}): {body}",
   "@syncErrServer": {"placeholders": {"body": {}, "code": {}}},
   "syncErrUntrusted": "Un dispozitiv din rețea răspunde în locul PC-ului, dar nu poate dovedi că este PC-ul asociat. Datele nu au fost trimise. Scanează din nou codul QR de pe PC.",
-  "syncClockSkew": "Ceasul telefonului diferă de cel al PC-ului cu {minutes} min. Corectează ora pe dispozitivul greșit, altfel unele modificări se pot pierde.",
-  "@syncClockSkew": {"placeholders": {"minutes": {}}},
   "diagnosticModeUntil": "Pornit până la {time}.",
   "@diagnosticModeUntil": {"placeholders": {"time": {}}},
   "syncing": "Se sincronizează…",
@@ -332,5 +330,13 @@
   "receiptNoTotal": "Nu am găsit suma: complet-o manual și verifică restul câmpurilor.",
   "receiptCheck": "Verifică datele citite de pe bon, apoi apasă Salvează.",
   "receiptNote": "Produse: {items}",
-  "@receiptNote": {"placeholders": {"items": {}}}
+  "@receiptNote": {"placeholders": {"items": {}}},
+  "syncErrPairingClosed": "PC-ul nu acceptă acum telefoane noi. Pe PC deschide Setări → Arată codul QR și încearcă din nou.",
+  "syncErrDeviceRevoked": "PC-ul nu mai recunoaște acest telefon. Pe PC deschide Arată codul QR, apoi pe telefon scanează-l din nou.",
+  "pairedDevices": "Telefoane asociate",
+  "noPairedDevices": "Niciun telefon asociat încă.",
+  "removeDevice": "Elimină telefonul",
+  "pairingWindowHelp": "Un telefon nou se poate asocia doar cât timp codul QR e afișat aici (cel mult 10 minute).",
+  "deviceAdded": "asociat: {time}",
+  "@deviceAdded": {"placeholders": {"time": {}}}
 }

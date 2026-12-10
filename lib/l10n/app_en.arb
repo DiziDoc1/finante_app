@@ -66,7 +66,7 @@
   "hideQr": "Hide QR code",
   "showQr": "Show QR code",
   "newCodeTitle": "Generate a new code?",
-  "newCodeMessage": "Phones already paired will need to scan the QR code again.",
+  "newCodeMessage": "Paired phones will be disconnected and will need to scan the QR code again.",
   "generate": "Generate",
   "newCode": "New code",
   "manualPairInfo": "Manual: address {host}, code {token}",
@@ -248,7 +248,6 @@
   "syncErrBadToken": "The pairing code is no longer valid. Scan the QR code on the PC again.",
   "syncErrServer": "Server error ({code}): {body}",
   "syncErrUntrusted": "A device on the network answered for the PC but could not prove it is the paired PC. Nothing was sent. Scan the QR code on the PC again.",
-  "syncClockSkew": "The phone's clock differs from the PC's by {minutes} min. Fix the time on the wrong device, or some changes may be lost.",
   "diagnosticModeUntil": "On until {time}.",
   "syncing": "Syncing…",
   "syncedWithPc": "Synced with the PC ({pushed} sent, {pulled} received)",
@@ -265,5 +264,12 @@
   "receiptNothingFound": "No text found in the photo. Try again with the receipt straight and well lit.",
   "receiptNoTotal": "The amount was not found: enter it manually and check the other fields.",
   "receiptCheck": "Check the data read from the receipt, then tap Save.",
-  "receiptNote": "Items: {items}"
+  "receiptNote": "Items: {items}",
+  "syncErrPairingClosed": "The PC isn't accepting new phones right now. On the PC open Settings → Show QR code and try again.",
+  "syncErrDeviceRevoked": "The PC no longer recognizes this phone. On the PC open Show QR code, then scan it again with the phone.",
+  "pairedDevices": "Paired phones",
+  "noPairedDevices": "No phones paired yet.",
+  "removeDevice": "Remove phone",
+  "pairingWindowHelp": "A new phone can pair only while the QR code is shown here (10 minutes at most).",
+  "deviceAdded": "paired: {time}"
 }

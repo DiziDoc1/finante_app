@@ -77,3 +77,61 @@ bool isLocalNetworkAddress(InternetAddress a) {
   }
   return false;
 }
+
+/// Cheia telefonului (EC P-256), generată o singură dată. PC-ul o primește la
+/// asociere și, la fiecare sincronizare, cere o semnătură nouă cu ea: așa știe
+/// că vorbește cu telefonul asociat, nu cu cineva care a aflat codul.
+class DeviceKey {
+  final String privatePem;
+  final String publicPem;
+  const DeviceKey(this.privatePem, this.publicPem);
+
+  static DeviceKey generate() {
+    final pair = CryptoUtils.generateEcKeyPair();
+    return DeviceKey(CryptoUtils.encodeEcPrivateKeyToPem(pair.privateKey as ECPrivateKey),
+        CryptoUtils.encodeEcPublicKeyToPem(pair.publicKey as ECPublicKey));
+  }
+
+  String get id => deviceIdOf(publicPem);
+
+  /// Semnătură ECDSA (SHA-256), DER în base64.
+  String sign(String message) => CryptoUtils.ecSignatureToBase64(CryptoUtils.ecSign(
+      CryptoUtils.ecPrivateKeyFromPem(privatePem), utf8.encode(message),
+      algorithmName: 'SHA-256/ECDSA'));
+}
+
+bool isDevicePublicKey(String pem) {
+  try {
+    CryptoUtils.ecPublicKeyFromPem(pem);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Identificatorul unui telefon: SHA-256 al cheii lui publice.
+String deviceIdOf(String publicPem) =>
+    certFingerprint(CryptoUtils.getBytesFromPEMString(publicPem));
+
+bool verifyDeviceSignature(String publicPem, String message, String signature) {
+  try {
+    return CryptoUtils.ecVerify(CryptoUtils.ecPublicKeyFromPem(publicPem), utf8.encode(message),
+        CryptoUtils.ecSignatureFromBase64(signature),
+        algorithm: 'SHA-256/ECDSA');
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Ce semnează telefonul ca să deschidă o sesiune: provocarea nouă de la PC,
+/// amprenta certificatului PC-ului văzută de telefon (o semnătură pentru alt
+/// server nu e bună aici) și identificatorul telefonului.
+String sessionMessage(
+        {required String nonce, required String serverFingerprint, required String deviceId}) =>
+    'finante-session-v3|$nonce|$serverFingerprint|$deviceId';
+
+/// Șir aleator pentru coduri, provocări și sesiuni (base64url, fără „=”).
+String randomToken([int bytes = 24]) {
+  final r = Random.secure();
+  return base64Url.encode(List<int>.generate(bytes, (_) => r.nextInt(256))).replaceAll('=', '');
+}

@@ -224,7 +224,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get newCodeMessage =>
-      'Phones already paired will need to scan the QR code again.';
+      'Paired phones will be disconnected and will need to scan the QR code again.';
 
   @override
   String get generate => 'Generate';
@@ -933,11 +933,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'A device on the network answered for the PC but could not prove it is the paired PC. Nothing was sent. Scan the QR code on the PC again.';
 
   @override
-  String syncClockSkew(Object minutes) {
-    return 'The phone\'s clock differs from the PC\'s by $minutes min. Fix the time on the wrong device, or some changes may be lost.';
-  }
-
-  @override
   String diagnosticModeUntil(Object time) {
     return 'On until $time.';
   }
@@ -1005,5 +1000,31 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String receiptNote(Object items) {
     return 'Items: $items';
+  }
+
+  @override
+  String get syncErrPairingClosed =>
+      'The PC isn\'t accepting new phones right now. On the PC open Settings → Show QR code and try again.';
+
+  @override
+  String get syncErrDeviceRevoked =>
+      'The PC no longer recognizes this phone. On the PC open Show QR code, then scan it again with the phone.';
+
+  @override
+  String get pairedDevices => 'Paired phones';
+
+  @override
+  String get noPairedDevices => 'No phones paired yet.';
+
+  @override
+  String get removeDevice => 'Remove phone';
+
+  @override
+  String get pairingWindowHelp =>
+      'A new phone can pair only while the QR code is shown here (10 minutes at most).';
+
+  @override
+  String deviceAdded(Object time) {
+    return 'paired: $time';
   }
 }

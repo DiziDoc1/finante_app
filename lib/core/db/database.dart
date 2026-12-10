@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
@@ -24,7 +25,36 @@ class AppDatabase extends _$AppDatabase {
   /// true pe PC (sursa de adevăr), false pe telefon.
   final bool isServer;
 
-  AppDatabase(super.e, {required this.isServer});
+  /// Ceasul dispozitivului (înlocuit în teste ca să simuleze un ceas greșit).
+  final DateTime Function() clock;
+
+  AppDatabase(super.e, {required this.isServer, this.clock = DateTime.now});
+
+  /// Ceas PC − ceas telefon, în ms, măsurat la fiecare sincronizare (vezi
+  /// [setClockOffset]). Pe PC e 0: ora PC-ului e referința pentru toate
+  /// modificările, ca să poată fi comparate între ele.
+  int clockOffsetMs = 0;
+
+  Future<void> loadClockOffset() async {
+    clockOffsetMs = isServer ? 0 : int.tryParse(await getValue('clock_offset_ms') ?? '') ?? 0;
+  }
+
+  Future<void> setClockOffset(int ms) async {
+    if (isServer) return;
+    clockOffsetMs = ms;
+    await setValue('clock_offset_ms', '$ms');
+  }
+
+  /// Momentul unei modificări locale, în ceasul PC-ului, și mereu după
+  /// versiunea pe care o înlocuiește ([previous] = `updatedAt` al rândului
+  /// existent). O modificare făcută peste o versiune o bate întotdeauna, oricât
+  /// de greșit ar fi ceasul unui dispozitiv; doar două modificări făcute
+  /// independent pe PC și pe telefon se compară după oră.
+  @visibleForTesting
+  int editStamp(int? previous) {
+    final now = clock().millisecondsSinceEpoch + clockOffsetMs;
+    return previous == null || now > previous ? now : previous + 1;
+  }
 
   /// Deschide baza de date în folderul de date al aplicației
   /// (Windows: %APPDATA%\md.finante\finante_app\finante.sqlite).
@@ -96,7 +126,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Ștampilă strict crescătoare (ms), folosită pe PC.
   int nextStamp() {
-    final now = DateTime.now().millisecondsSinceEpoch;
+    final now = clock().millisecondsSinceEpoch;
     _lastStamp = now > _lastStamp ? now : _lastStamp + 1;
     return _lastStamp;
   }
@@ -113,8 +143,8 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Valori pentru coloanele de sincronizare la o modificare locală.
-  ({int updatedAt, Value<int> serverUpdatedAt, bool dirty}) _touch() => (
-        updatedAt: DateTime.now().millisecondsSinceEpoch,
+  ({int updatedAt, Value<int> serverUpdatedAt, bool dirty}) _touch(int? previous) => (
+        updatedAt: editStamp(previous),
         serverUpdatedAt: isServer ? Value(nextStamp()) : const Value.absent(),
         dirty: !isServer,
       );
@@ -133,9 +163,12 @@ class AppDatabase extends _$AppDatabase {
         ..orderBy([(c) => OrderingTerm(expression: c.sortOrder)]))
       .get();
 
-  Future<void> saveCategory(CategoriesCompanion c) {
-    final t = _touch();
-    return into(categories).insertOnConflictUpdate(c.copyWith(
+  Future<void> saveCategory(CategoriesCompanion c) async {
+    final prev = c.id.present
+        ? await (select(categories)..where((x) => x.id.equals(c.id.value))).getSingleOrNull()
+        : null;
+    final t = _touch(prev?.updatedAt);
+    await into(categories).insertOnConflictUpdate(c.copyWith(
       updatedAt: Value(t.updatedAt),
       serverUpdatedAt: t.serverUpdatedAt,
       dirty: Value(t.dirty),
@@ -185,9 +218,12 @@ class AppDatabase extends _$AppDatabase {
   Future<List<CategoryRule>> allRules() =>
       (select(categoryRules)..where((r) => r.deleted.equals(false))).get();
 
-  Future<void> saveRule(CategoryRulesCompanion r) {
-    final t = _touch();
-    return into(categoryRules).insertOnConflictUpdate(r.copyWith(
+  Future<void> saveRule(CategoryRulesCompanion r) async {
+    final prev = r.id.present
+        ? await (select(categoryRules)..where((x) => x.id.equals(r.id.value))).getSingleOrNull()
+        : null;
+    final t = _touch(prev?.updatedAt);
+    await into(categoryRules).insertOnConflictUpdate(r.copyWith(
       updatedAt: Value(t.updatedAt),
       serverUpdatedAt: t.serverUpdatedAt,
       dirty: Value(t.dirty),
@@ -290,9 +326,12 @@ class AppDatabase extends _$AppDatabase {
     return row?.read(transactions.date.max());
   }
 
-  Future<void> saveTransaction(TransactionsCompanion c) {
-    final t = _touch();
-    return into(transactions).insertOnConflictUpdate(c.copyWith(
+  Future<void> saveTransaction(TransactionsCompanion c) async {
+    final prev = c.id.present
+        ? await (select(transactions)..where((x) => x.id.equals(c.id.value))).getSingleOrNull()
+        : null;
+    final t = _touch(prev?.updatedAt);
+    await into(transactions).insertOnConflictUpdate(c.copyWith(
       updatedAt: Value(t.updatedAt),
       serverUpdatedAt: t.serverUpdatedAt,
       dirty: Value(t.dirty),
@@ -347,9 +386,11 @@ class AppDatabase extends _$AppDatabase {
   Future<List<Budget>> allBudgets() =>
       (select(budgets)..where((b) => b.deleted.equals(false))).get();
 
-  Future<void> saveBudget(String categoryId, double? limit) {
-    final t = _touch();
-    return into(budgets).insertOnConflictUpdate(BudgetsCompanion(
+  Future<void> saveBudget(String categoryId, double? limit) async {
+    final prev = await (select(budgets)..where((x) => x.categoryId.equals(categoryId)))
+        .getSingleOrNull();
+    final t = _touch(prev?.updatedAt);
+    await into(budgets).insertOnConflictUpdate(BudgetsCompanion(
       categoryId: Value(categoryId),
       monthlyLimit: Value(limit ?? 0),
       deleted: Value(limit == null || limit <= 0),
