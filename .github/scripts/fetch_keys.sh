@@ -20,4 +20,8 @@ if [ -n "${WINDOWS_PFX_B64:-}" ] && [ -n "${WINDOWS_PFX_PASSWORD:-}" ]; then
   echo "WINDOWS_PFX_PASSWORD=$WINDOWS_PFX_PASSWORD" >> "$dir/signing.env"
   echo "WINDOWS_TRUSTED_CERT=1" >> "$dir/signing.env"
 fi
+# Hide every password from the job logs (the repository is public).
+while IFS='=' read -r key value; do
+  if [[ "$key" == *PASSWORD* && -n "$value" ]]; then echo "::add-mask::$value"; fi
+done < "$dir/signing.env"
 ls -l "$dir" | awk '{print $5, $9}'

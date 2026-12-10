@@ -1687,6 +1687,84 @@ abstract class AppLocalizations {
   /// In ro, this message translates to:
   /// **'Produse: {items}'**
   String receiptNote(Object items);
+
+  /// No description provided for @updateTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Actualizări'**
+  String get updateTitle;
+
+  /// No description provided for @updateInstalled.
+  ///
+  /// In ro, this message translates to:
+  /// **'Versiunea instalată: {version}'**
+  String updateInstalled(Object version);
+
+  /// No description provided for @updateCheck.
+  ///
+  /// In ro, this message translates to:
+  /// **'Verifică actualizări'**
+  String get updateCheck;
+
+  /// No description provided for @updateChecking.
+  ///
+  /// In ro, this message translates to:
+  /// **'Se verifică…'**
+  String get updateChecking;
+
+  /// No description provided for @updateUpToDate.
+  ///
+  /// In ro, this message translates to:
+  /// **'Ai cea mai nouă versiune.'**
+  String get updateUpToDate;
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In ro, this message translates to:
+  /// **'Versiune nouă disponibilă: {version}'**
+  String updateAvailable(Object version);
+
+  /// No description provided for @updateDialogBody.
+  ///
+  /// In ro, this message translates to:
+  /// **'Actualizezi acum? Datele tale rămân neschimbate.'**
+  String get updateDialogBody;
+
+  /// No description provided for @updateNow.
+  ///
+  /// In ro, this message translates to:
+  /// **'Actualizează'**
+  String get updateNow;
+
+  /// No description provided for @updateLater.
+  ///
+  /// In ro, this message translates to:
+  /// **'Mai târziu'**
+  String get updateLater;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In ro, this message translates to:
+  /// **'Se descarcă actualizarea…'**
+  String get updateDownloading;
+
+  /// No description provided for @updateInstalling.
+  ///
+  /// In ro, this message translates to:
+  /// **'Confirmă instalarea în fereastra care s-a deschis.'**
+  String get updateInstalling;
+
+  /// No description provided for @updateAllowInstall.
+  ///
+  /// In ro, this message translates to:
+  /// **'Permite „Instalare aplicații necunoscute” pentru Finanțe, apoi apasă din nou Actualizează.'**
+  String get updateAllowInstall;
+
+  /// No description provided for @updateFailed.
+  ///
+  /// In ro, this message translates to:
+  /// **'Actualizarea nu a reușit: {error}'**
+  String updateFailed(Object error);
 }
 
 class _AppLocalizationsDelegate

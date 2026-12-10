@@ -262,5 +262,18 @@
   "receiptNothingFound": "No text found in the photo. Try again with the receipt straight and well lit.",
   "receiptNoTotal": "The amount was not found: enter it manually and check the other fields.",
   "receiptCheck": "Check the data read from the receipt, then tap Save.",
-  "receiptNote": "Items: {items}"
+  "receiptNote": "Items: {items}",
+  "updateTitle": "Updates",
+  "updateInstalled": "Installed version: {version}",
+  "updateCheck": "Check for updates",
+  "updateChecking": "Checking…",
+  "updateUpToDate": "You have the latest version.",
+  "updateAvailable": "New version available: {version}",
+  "updateDialogBody": "Update now? Your data stays as it is.",
+  "updateNow": "Update",
+  "updateLater": "Later",
+  "updateDownloading": "Downloading the update…",
+  "updateInstalling": "Confirm the installation in the window that opened.",
+  "updateAllowInstall": "Allow “Install unknown apps” for Finanțe, then tap Update again.",
+  "updateFailed": "Update failed: {error}"
 }

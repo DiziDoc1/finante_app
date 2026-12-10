@@ -31,6 +31,24 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "md.finante/update")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "installApk" -> {
+                        val path = call.argument<String>("path")
+                        if (path == null) {
+                            result.error("args", "path missing", null)
+                        } else {
+                            try {
+                                result.success(UpdateInstaller.install(this, path))
+                            } catch (e: Exception) {
+                                result.error("install", e.message, null)
+                            }
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
     }
 
     private fun isListenerEnabled(): Boolean {

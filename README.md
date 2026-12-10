@@ -12,6 +12,19 @@ de sincronizare. **Telefonul (Android)** citește notificările de plată (Googl
 Ambele sunt semnate digital. Le construiește automat GitHub Actions la fiecare
 modificare (`.github/workflows/release.yml`).
 
+**Prima instalare pe telefon:** Google Play Protect blochează instalarea din browser
+a aplicațiilor care citesc notificările (protecția anti-fraudă). Instalează o dată
+prin cablu USB, de pe PC (pe telefon: Setări → Opțiuni dezvoltator → Depanare USB):
+```
+adb install -r Finante.apk
+```
+
+**Actualizări:** aplicația verifică singură, la pornire, dacă pe GitHub există o
+versiune nouă (și manual din Setări → Actualizări). Pe telefon descarcă APK-ul și
+deschide instalarea Android (prima dată cere „Instalare aplicații necunoscute”
+pentru Finanțe); pe PC rulează installerul silențios și repornește aplicația.
+Codul: `lib/features/update/`, `UpdateInstaller.kt`.
+
 ## Ce face
 - Importă extrase **maib PDF** (mai multe luni deodată, fără dubluri).
 - Citește notificările de plată pe Android. La importul extrasului, plățile din notificări

@@ -7,6 +7,7 @@ import 'features/settings/settings_screen.dart';
 import 'features/stats/dashboard_screen.dart';
 import 'features/stats/stats_screen.dart';
 import 'features/transactions/transactions_screen.dart';
+import 'features/update/update_ui.dart';
 import 'l10n/l10n.dart';
 
 class FinanteApp extends ConsumerWidget {
@@ -30,7 +31,8 @@ class FinanteApp extends ConsumerWidget {
       // Include delegații Material, Widgets și Cupertino.
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       // Cheia reconstruiește toate ecranele când se schimbă limba.
-      home: HomeShell(key: ValueKey(locale)),
+      // UpdateGate sits above the keyed shell, so it checks once per launch.
+      home: UpdateGate(child: HomeShell(key: ValueKey(locale))),
     );
   }
 }

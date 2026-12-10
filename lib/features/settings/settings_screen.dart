@@ -9,6 +9,8 @@ import '../categories/categories_screen.dart';
 import '../categories/rules_screen.dart';
 import '../import/import_actions.dart';
 import '../import/notification_bridge.dart';
+import '../update/update_service.dart';
+import '../update/update_ui.dart';
 import 'notifications_section.dart';
 import 'sync_section.dart';
 
@@ -54,6 +56,7 @@ class SettingsScreen extends ConsumerWidget {
           ]),
         ),
         const _AiKeySection(),
+        if (updatesSupported) const UpdateSection(),
         if (isDesktop)
           SectionCard(
             title: tr.settingsAbout,

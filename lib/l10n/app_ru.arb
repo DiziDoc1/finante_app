@@ -262,5 +262,18 @@
   "receiptNothingFound": "На фото не найден текст. Попробуйте снова: чек ровно и при хорошем освещении.",
   "receiptNoTotal": "Сумма не найдена: введите её вручную и проверьте остальные поля.",
   "receiptCheck": "Проверьте данные с чека и нажмите «Сохранить».",
-  "receiptNote": "Товары: {items}"
+  "receiptNote": "Товары: {items}",
+  "updateTitle": "Обновления",
+  "updateInstalled": "Установленная версия: {version}",
+  "updateCheck": "Проверить обновления",
+  "updateChecking": "Проверка…",
+  "updateUpToDate": "У вас последняя версия.",
+  "updateAvailable": "Доступна новая версия: {version}",
+  "updateDialogBody": "Обновить сейчас? Ваши данные сохранятся.",
+  "updateNow": "Обновить",
+  "updateLater": "Позже",
+  "updateDownloading": "Загрузка обновления…",
+  "updateInstalling": "Подтвердите установку в открывшемся окне.",
+  "updateAllowInstall": "Разрешите «Установку неизвестных приложений» для Finanțe и снова нажмите «Обновить».",
+  "updateFailed": "Не удалось обновить: {error}"
 }

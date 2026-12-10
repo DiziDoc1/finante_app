@@ -327,5 +327,21 @@
   "receiptNoTotal": "Nu am găsit suma: complet-o manual și verifică restul câmpurilor.",
   "receiptCheck": "Verifică datele citite de pe bon, apoi apasă Salvează.",
   "receiptNote": "Produse: {items}",
-  "@receiptNote": {"placeholders": {"items": {}}}
+  "@receiptNote": {"placeholders": {"items": {}}},
+  "updateTitle": "Actualizări",
+  "updateInstalled": "Versiunea instalată: {version}",
+  "@updateInstalled": {"placeholders": {"version": {}}},
+  "updateCheck": "Verifică actualizări",
+  "updateChecking": "Se verifică…",
+  "updateUpToDate": "Ai cea mai nouă versiune.",
+  "updateAvailable": "Versiune nouă disponibilă: {version}",
+  "@updateAvailable": {"placeholders": {"version": {}}},
+  "updateDialogBody": "Actualizezi acum? Datele tale rămân neschimbate.",
+  "updateNow": "Actualizează",
+  "updateLater": "Mai târziu",
+  "updateDownloading": "Se descarcă actualizarea…",
+  "updateInstalling": "Confirmă instalarea în fereastra care s-a deschis.",
+  "updateAllowInstall": "Permite „Instalare aplicații necunoscute” pentru Finanțe, apoi apasă din nou Actualizează.",
+  "updateFailed": "Actualizarea nu a reușit: {error}",
+  "@updateFailed": {"placeholders": {"error": {}}}
 }

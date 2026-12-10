@@ -992,4 +992,50 @@ class AppLocalizationsRu extends AppLocalizations {
   String receiptNote(Object items) {
     return 'Товары: $items';
   }
+
+  @override
+  String get updateTitle => 'Обновления';
+
+  @override
+  String updateInstalled(Object version) {
+    return 'Установленная версия: $version';
+  }
+
+  @override
+  String get updateCheck => 'Проверить обновления';
+
+  @override
+  String get updateChecking => 'Проверка…';
+
+  @override
+  String get updateUpToDate => 'У вас последняя версия.';
+
+  @override
+  String updateAvailable(Object version) {
+    return 'Доступна новая версия: $version';
+  }
+
+  @override
+  String get updateDialogBody => 'Обновить сейчас? Ваши данные сохранятся.';
+
+  @override
+  String get updateNow => 'Обновить';
+
+  @override
+  String get updateLater => 'Позже';
+
+  @override
+  String get updateDownloading => 'Загрузка обновления…';
+
+  @override
+  String get updateInstalling => 'Подтвердите установку в открывшемся окне.';
+
+  @override
+  String get updateAllowInstall =>
+      'Разрешите «Установку неизвестных приложений» для Finanțe и снова нажмите «Обновить».';
+
+  @override
+  String updateFailed(Object error) {
+    return 'Не удалось обновить: $error';
+  }
 }

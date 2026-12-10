@@ -992,4 +992,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String receiptNote(Object items) {
     return 'Items: $items';
   }
+
+  @override
+  String get updateTitle => 'Updates';
+
+  @override
+  String updateInstalled(Object version) {
+    return 'Installed version: $version';
+  }
+
+  @override
+  String get updateCheck => 'Check for updates';
+
+  @override
+  String get updateChecking => 'Checking…';
+
+  @override
+  String get updateUpToDate => 'You have the latest version.';
+
+  @override
+  String updateAvailable(Object version) {
+    return 'New version available: $version';
+  }
+
+  @override
+  String get updateDialogBody => 'Update now? Your data stays as it is.';
+
+  @override
+  String get updateNow => 'Update';
+
+  @override
+  String get updateLater => 'Later';
+
+  @override
+  String get updateDownloading => 'Downloading the update…';
+
+  @override
+  String get updateInstalling =>
+      'Confirm the installation in the window that opened.';
+
+  @override
+  String get updateAllowInstall =>
+      'Allow “Install unknown apps” for Finanțe, then tap Update again.';
+
+  @override
+  String updateFailed(Object error) {
+    return 'Update failed: $error';
+  }
 }

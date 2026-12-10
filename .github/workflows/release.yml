@@ -140,6 +140,9 @@ jobs:
 
   release:
     needs: [android, windows]
+    # Manual runs on other branches only build and test (artifacts); the app's
+    # updater follows the latest release, so only main publishes one.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -993,4 +993,52 @@ class AppLocalizationsRo extends AppLocalizations {
   String receiptNote(Object items) {
     return 'Produse: $items';
   }
+
+  @override
+  String get updateTitle => 'Actualizări';
+
+  @override
+  String updateInstalled(Object version) {
+    return 'Versiunea instalată: $version';
+  }
+
+  @override
+  String get updateCheck => 'Verifică actualizări';
+
+  @override
+  String get updateChecking => 'Se verifică…';
+
+  @override
+  String get updateUpToDate => 'Ai cea mai nouă versiune.';
+
+  @override
+  String updateAvailable(Object version) {
+    return 'Versiune nouă disponibilă: $version';
+  }
+
+  @override
+  String get updateDialogBody =>
+      'Actualizezi acum? Datele tale rămân neschimbate.';
+
+  @override
+  String get updateNow => 'Actualizează';
+
+  @override
+  String get updateLater => 'Mai târziu';
+
+  @override
+  String get updateDownloading => 'Se descarcă actualizarea…';
+
+  @override
+  String get updateInstalling =>
+      'Confirmă instalarea în fereastra care s-a deschis.';
+
+  @override
+  String get updateAllowInstall =>
+      'Permite „Instalare aplicații necunoscute” pentru Finanțe, apoi apasă din nou Actualizează.';
+
+  @override
+  String updateFailed(Object error) {
+    return 'Actualizarea nu a reușit: $error';
+  }
 }
