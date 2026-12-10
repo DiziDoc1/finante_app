@@ -87,9 +87,23 @@ class AppDatabase extends _$AppDatabase {
           // v3: textul notificărilor nerecunoscute nu se mai păstrează.
           if (from < 3) await redactIgnoredNotifications();
           // v4: depunerile de numerar la bancomat sunt transferuri.
-          if (from < 4) await fixAtmDeposits();
+          if (from < 4) {
+            await fixAtmDeposits();
+            await dropGooglePlayServicesFromNotifications();
+          }
         },
       );
+
+  /// Google Play Services nu mai e urmărit: trimite și alerte de cont și
+  /// coduri, nu plăți. Îl scoate și din lista salvată de utilizator.
+  Future<void> dropGooglePlayServicesFromNotifications() async {
+    final raw = await getValue('notif_packages');
+    if (raw == null) return;
+    final list = [for (final p in jsonDecode(raw) as List) p as String];
+    if (list.remove('com.google.android.gms')) {
+      await setValue('notif_packages', jsonEncode(list));
+    }
+  }
 
   /// Depunerile de numerar la bancomat (rânduri „ATM …” cu sumă pozitivă)
   /// fuseseră numite „Retragere numerar ATM” și puse la Numerar (cheltuieli).

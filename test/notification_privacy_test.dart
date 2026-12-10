@@ -103,5 +103,12 @@ void main() {
   test('pachetul Google Play Services nu mai e urmărit implicit', () {
     expect(defaultNotificationPackages, isNot(contains('com.google.android.gms')));
   });
+
+  test('Google Play Services e scos și din lista salvată', () async {
+    final db = memDb();
+    await db.setValue('notif_packages', '["com.google.android.gms","md.maib"]');
+    await db.dropGooglePlayServicesFromNotifications();
+    expect(await db.getValue('notif_packages'), '["md.maib"]');
+  });
 }
 
