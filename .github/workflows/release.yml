@@ -49,9 +49,16 @@ jobs:
           keytool -genkeypair -keystore android-release.jks -alias finante \
             -keyalg RSA -keysize 4096 -validity 10950 \
             -storepass "$SP" -keypass "$SP" -dname "CN=Finante, O=Finante, C=MD"
-          openssl req -x509 -newkey rsa:3072 -sha256 -days 3650 -nodes \
-            -keyout wk.pem -out wc.pem -subj "/CN=Finante/O=Finante/C=MD" \
-            -addext "extendedKeyUsage=codeSigning" -addext "keyUsage=critical,digitalSignature"
+          # End-entity certificate (CA:FALSE): Authenticode rejects a CA
+          # certificate as the signer (TRUST_E_BASIC_CONSTRAINTS, 0x80096019),
+          # and `req -x509` would add CA:TRUE from the default config.
+          printf '%s\n' 'basicConstraints = critical, CA:FALSE' \
+            'keyUsage = critical, digitalSignature' 'extendedKeyUsage = codeSigning' \
+            'subjectKeyIdentifier = hash' > ext.cnf
+          openssl req -new -newkey rsa:3072 -nodes -keyout wk.pem -out wc.csr \
+            -subj "/CN=Finante/O=Finante/C=MD"
+          openssl x509 -req -in wc.csr -signkey wk.pem -sha256 -days 3650 \
+            -extfile ext.cnf -out wc.pem
           openssl pkcs12 -export -out windows-codesign.pfx -inkey wk.pem -in wc.pem \
             -passout "pass:$WP" -certpbe PBE-SHA1-3DES -keypbe PBE-SHA1-3DES -macalg sha1
           printf 'ANDROID_STORE_PASSWORD=%s\nANDROID_KEY_ALIAS=finante\nWINDOWS_PFX_PASSWORD=%s\n' "$SP" "$WP" > signing.env
