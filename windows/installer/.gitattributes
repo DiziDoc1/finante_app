@@ -1,0 +1,2 @@
+# Inno Setup translations are CP1250 text with CRLF; keep them byte-exact.
+*.isl -text

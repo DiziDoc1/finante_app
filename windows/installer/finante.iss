@@ -30,7 +30,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 CloseApplications=yes
 
 [Languages]
-Name: "ro"; MessagesFile: "compiler:Languages\Romanian.isl"
+Name: "ro"; MessagesFile: "Romanian.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Files]
