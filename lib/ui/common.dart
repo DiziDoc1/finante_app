@@ -214,3 +214,15 @@ List<Category> orderedCategories(List<Category> all) {
   }
   return out;
 }
+
+/// Buton care închide modulul și revine la panoul central (Acasă).
+class HomeButton extends ConsumerWidget {
+  const HomeButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => IconButton(
+        tooltip: tr.navHome,
+        icon: const Icon(Icons.apps),
+        onPressed: () => ref.read(appModuleProvider.notifier).open(null),
+      );
+}

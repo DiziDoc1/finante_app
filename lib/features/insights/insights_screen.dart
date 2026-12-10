@@ -62,7 +62,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
-                for (final i in insights) _InsightCard(i),
+                for (final i in insights) InsightCard(i),
                 _aiSection(context, stats, txns, month, insights),
               ]);
             }),
@@ -116,9 +116,9 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
   }
 }
 
-class _InsightCard extends StatelessWidget {
+class InsightCard extends StatelessWidget {
   final Insight insight;
-  const _InsightCard(this.insight);
+  const InsightCard(this.insight, {super.key});
 
   static const _icons = {
     'savings': Icons.savings,

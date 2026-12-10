@@ -119,3 +119,81 @@ class KeyValues extends Table {
   @override
   Set<Column> get primaryKey => {key};
 }
+
+// ---------------------------------------------------------------------------
+// Alimentație (sincronizat)
+// ---------------------------------------------------------------------------
+
+/// Alimente adăugate de utilizator (cele incluse în aplicație stau în
+/// assets/foods_ro.json). Valorile sunt la 100 g.
+@DataClassName('Food')
+class Foods extends Table with SyncColumns {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  RealColumn get kcal => real()();
+  RealColumn get protein => real().withDefault(const Constant(0))();
+  RealColumn get fat => real().withDefault(const Constant(0))();
+  RealColumn get carbs => real().withDefault(const Constant(0))();
+
+  /// Porția obișnuită, ex. „buc.” = 55 g.
+  TextColumn get unitName => text().nullable()();
+  RealColumn get unitGrams => real().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Ce s-a mâncat: o linie pe aliment. Numele și valorile sunt copiate în
+/// momentul adăugării, ca istoricul să nu se schimbe dacă alimentul e editat.
+@DataClassName('FoodEntry')
+class FoodEntries extends Table with SyncColumns {
+  TextColumn get id => text()();
+
+  /// Ziua (miezul nopții, ora locală).
+  DateTimeColumn get date => dateTime()();
+
+  /// breakfast | lunch | dinner | snack
+  TextColumn get meal => text()();
+  TextColumn get foodId => text()();
+  TextColumn get name => text()();
+  RealColumn get grams => real()();
+  RealColumn get kcal => real()();
+  RealColumn get protein => real().withDefault(const Constant(0))();
+  RealColumn get fat => real().withDefault(const Constant(0))();
+  RealColumn get carbs => real().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Greutatea, o valoare pe zi (id = „w-AAAA-LL-ZZ”).
+@DataClassName('BodyWeight')
+class BodyWeights extends Table with SyncColumns {
+  TextColumn get id => text()();
+  DateTimeColumn get date => dateTime()();
+  RealColumn get kg => real()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Profilul pentru ținta de calorii (un singur rând, id = „me”).
+@DataClassName('NutritionProfile')
+class NutritionProfiles extends Table with SyncColumns {
+  TextColumn get id => text()();
+
+  /// male | female
+  TextColumn get sex => text()();
+  IntColumn get birthYear => integer()();
+  RealColumn get heightCm => real()();
+
+  /// Factor de activitate: 1.2 (sedentar) … 1.725 (foarte activ).
+  RealColumn get activity => real().withDefault(const Constant(1.2))();
+  RealColumn get targetKg => real().nullable()();
+
+  /// Ritm dorit de slăbire, kg pe săptămână (0 = menținere).
+  RealColumn get paceKg => real().withDefault(const Constant(0.5))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

@@ -64,7 +64,10 @@ class AiAdvisor {
     };
   }
 
-  Future<String> advise(Map<String, dynamic> payload) async {
+  /// [system] și [instruction] înlocuiesc rolul și cererea implicite
+  /// (sfaturi financiare), ex. pentru planul de mese din Alimentație.
+  Future<String> advise(Map<String, dynamic> payload,
+      {String? system, String? instruction}) async {
     final key = await apiKey();
     if (key == null) {
       throw StateError(tr.aiErrNoKey);
@@ -74,7 +77,8 @@ class AiAdvisor {
       'max_tokens': 16000,
       'output_config': {'effort': 'low'},
       'fallbacks': 'default',
-      'system': 'Ești un consilier financiar personal pentru un utilizator '
+      'system': system ??
+          'Ești un consilier financiar personal pentru un utilizator '
           'din Republica Moldova (sume în lei moldovenești, MDL). Răspunzi '
           'în limba ${const {'ro': 'română', 'ru': 'rusă', 'en': 'engleză'}[currentLang]}, '
           'concret și prietenos. Primești doar totaluri '
@@ -82,12 +86,12 @@ class AiAdvisor {
       'messages': [
         {
           'role': 'user',
-          'content': 'Analizează cheltuielile mele și dă-mi 5–7 sfaturi '
+          'content': '${instruction ?? 'Analizează cheltuielile mele și dă-mi 5–7 sfaturi '
               'practice de economisire pentru luna următoare, ordonate după '
               'impact. Pentru fiecare sfat: un titlu scurt, de ce (cu cifre '
               'din date) și cât aș putea economisi aproximativ pe lună. '
               'Încheie cu o propunere de buget lunar pe categorii. '
-              'Folosește Markdown simplu (titluri ##, liste).\n\n'
+              'Folosește Markdown simplu (titluri ##, liste).'}\n\n'
               'Date:\n${const JsonEncoder.withIndent('  ').convert(payload)}',
         }
       ],

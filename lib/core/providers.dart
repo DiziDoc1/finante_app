@@ -94,3 +94,21 @@ class SyncStatusNotifier extends Notifier<SyncStatus> {
 
 final syncStatusProvider =
     NotifierProvider<SyncStatusNotifier, SyncStatus>(SyncStatusNotifier.new);
+
+/// Modulul deschis: null = panoul central (Acasă), 'finance' sau 'nutrition'.
+class AppModule extends Notifier<String?> {
+  @override
+  String? build() => null;
+  void open(String? m) => state = m;
+}
+
+final appModuleProvider = NotifierProvider<AppModule, String?>(AppModule.new);
+
+/// Fila selectată în modulul Alimentație.
+class NutritionTab extends Notifier<int> {
+  @override
+  int build() => 0;
+  void set(int i) => state = i;
+}
+
+final nutritionTabProvider = NotifierProvider<NutritionTab, int>(NutritionTab.new);

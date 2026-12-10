@@ -23,6 +23,10 @@ String newId() => _uuid.v4();
   Budgets,
   RawNotifications,
   KeyValues,
+  Foods,
+  FoodEntries,
+  BodyWeights,
+  NutritionProfiles,
 ])
 class AppDatabase extends _$AppDatabase {
   /// true pe PC (sursa de adevăr), false pe telefon.
@@ -72,7 +76,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -90,6 +94,13 @@ class AppDatabase extends _$AppDatabase {
           if (from < 4) {
             await fixAtmDeposits();
             await dropGooglePlayServicesFromNotifications();
+          }
+          // v5: modulul Alimentație.
+          if (from < 5) {
+            await m.createTable(foods);
+            await m.createTable(foodEntries);
+            await m.createTable(bodyWeights);
+            await m.createTable(nutritionProfiles);
           }
         },
       );
@@ -551,11 +562,152 @@ class AppDatabase extends _$AppDatabase {
   }
 
   // ---------------------------------------------------------------------------
+  // Alimentație
+  // ---------------------------------------------------------------------------
+
+  Stream<List<Food>> watchFoods() => (select(foods)
+        ..where((f) => f.deleted.equals(false))
+        ..orderBy([(f) => OrderingTerm(expression: f.name)]))
+      .watch();
+
+  Future<List<Food>> allFoods() =>
+      (select(foods)..where((f) => f.deleted.equals(false))).get();
+
+  Future<void> saveFood(FoodsCompanion c) async {
+    final prev = c.id.present
+        ? await (select(foods)..where((x) => x.id.equals(c.id.value))).getSingleOrNull()
+        : null;
+    final t = _touch(prev?.updatedAt);
+    await into(foods).insertOnConflictUpdate(c.copyWith(
+      updatedAt: Value(t.updatedAt),
+      serverUpdatedAt: t.serverUpdatedAt,
+      dirty: Value(t.dirty),
+    ));
+  }
+
+  /// Liniile din jurnal pentru zilele [from, to).
+  Stream<List<FoodEntry>> watchFoodEntries(DateTime from, DateTime to) =>
+      (select(foodEntries)
+            ..where((e) =>
+                e.deleted.equals(false) &
+                e.date.isBiggerOrEqualValue(from) &
+                e.date.isSmallerThanValue(to)))
+          .watch();
+
+  Future<List<FoodEntry>> foodEntriesBetween(DateTime from, DateTime to) =>
+      (select(foodEntries)
+            ..where((e) =>
+                e.deleted.equals(false) &
+                e.date.isBiggerOrEqualValue(from) &
+                e.date.isSmallerThanValue(to)))
+          .get();
+
+  Future<void> saveFoodEntry(FoodEntriesCompanion c) async {
+    final prev = c.id.present
+        ? await (select(foodEntries)..where((x) => x.id.equals(c.id.value)))
+            .getSingleOrNull()
+        : null;
+    final t = _touch(prev?.updatedAt);
+    await into(foodEntries).insertOnConflictUpdate(c.copyWith(
+      updatedAt: Value(t.updatedAt),
+      serverUpdatedAt: t.serverUpdatedAt,
+      dirty: Value(t.dirty),
+    ));
+  }
+
+  Future<void> deleteFoodEntry(FoodEntry e) =>
+      saveFoodEntry(e.toCompanion(false).copyWith(deleted: const Value(true)));
+
+  Stream<List<BodyWeight>> watchWeights() => (select(bodyWeights)
+        ..where((w) => w.deleted.equals(false))
+        ..orderBy([(w) => OrderingTerm(expression: w.date)]))
+      .watch();
+
+  Future<List<BodyWeight>> allWeights() => (select(bodyWeights)
+        ..where((w) => w.deleted.equals(false))
+        ..orderBy([(w) => OrderingTerm(expression: w.date)]))
+      .get();
+
+  /// O singură valoare pe zi: a doua din aceeași zi o înlocuiește pe prima.
+  Future<void> saveWeight(DateTime day, double kg) async {
+    final d = DateTime(day.year, day.month, day.day);
+    final id = 'w-${d.year}-${d.month.toString().padLeft(2, '0')}-'
+        '${d.day.toString().padLeft(2, '0')}';
+    final prev =
+        await (select(bodyWeights)..where((x) => x.id.equals(id))).getSingleOrNull();
+    final t = _touch(prev?.updatedAt);
+    await into(bodyWeights).insertOnConflictUpdate(BodyWeightsCompanion(
+      id: Value(id),
+      date: Value(d),
+      kg: Value(kg),
+      deleted: const Value(false),
+      updatedAt: Value(t.updatedAt),
+      serverUpdatedAt: t.serverUpdatedAt,
+      dirty: Value(t.dirty),
+    ));
+  }
+
+  Future<void> deleteWeight(BodyWeight w) async {
+    final t = _touch(w.updatedAt);
+    await into(bodyWeights).insertOnConflictUpdate(w.toCompanion(false).copyWith(
+          deleted: const Value(true),
+          updatedAt: Value(t.updatedAt),
+          serverUpdatedAt: t.serverUpdatedAt,
+          dirty: Value(t.dirty),
+        ));
+  }
+
+  Stream<NutritionProfile?> watchProfile() => (select(nutritionProfiles)
+        ..where((p) => p.id.equals('me') & p.deleted.equals(false)))
+      .watchSingleOrNull();
+
+  Future<NutritionProfile?> profile() => (select(nutritionProfiles)
+        ..where((p) => p.id.equals('me') & p.deleted.equals(false)))
+      .getSingleOrNull();
+
+  Future<void> saveProfile(NutritionProfilesCompanion c) async {
+    final prev = await (select(nutritionProfiles)..where((x) => x.id.equals('me')))
+        .getSingleOrNull();
+    final t = _touch(prev?.updatedAt);
+    await into(nutritionProfiles).insertOnConflictUpdate(c.copyWith(
+      id: const Value('me'),
+      updatedAt: Value(t.updatedAt),
+      serverUpdatedAt: t.serverUpdatedAt,
+      dirty: Value(t.dirty),
+    ));
+  }
+
+  // ---------------------------------------------------------------------------
   // Sincronizare
   // ---------------------------------------------------------------------------
 
+  /// Tabelele de alimentație (toate au cheia `id`) se sincronizează generic.
+  List<TableInfo<Table, Object?>> get _nutritionTables =>
+      [foods, foodEntries, bodyWeights, nutritionProfiles];
+
+  GeneratedColumn<T> _col<T extends Object>(TableInfo<Table, Object?> t, String name) =>
+      t.columnsByName[name]! as GeneratedColumn<T>;
+
+  Future<List<List<Object?>>> _nutritionRows(
+          Expression<bool> Function(TableInfo<Table, Object?> t) where) async =>
+      [
+        for (final t in _nutritionTables)
+          await (select(t)..where((_) => where(t))).get(),
+      ];
+
+  SyncBundle _withNutrition(SyncBundle b, List<List<Object?>> n) => b.copyWith(
+        foods: n[0].cast<Food>(),
+        foodEntries: n[1].cast<FoodEntry>(),
+        weights: n[2].cast<BodyWeight>(),
+        profiles: n[3].cast<NutritionProfile>(),
+      );
+
   /// Rândurile modificate pe telefon și netrimise încă.
-  Future<SyncBundle> dirtyRows() async => SyncBundle(
+  Future<SyncBundle> dirtyRows() async => _withNutrition(
+      await _dirtyFinanceRows(),
+      await _nutritionRows((t) => _col<bool>(t, 'dirty').equals(true)));
+
+  Future<SyncBundle> _dirtyFinanceRows() async => SyncBundle(
         categories:
             await (select(categories)..where((x) => x.dirty.equals(true))).get(),
         rules: await (select(categoryRules)..where((x) => x.dirty.equals(true)))
@@ -568,6 +720,18 @@ class AppDatabase extends _$AppDatabase {
       );
 
   Future<void> markClean(SyncBundle b) => transaction(() async {
+        final n = b.nutritionLists;
+        for (var i = 0; i < n.length; i++) {
+          final t = _nutritionTables[i];
+          for (final r in n[i]) {
+            final row = r as dynamic;
+            await customUpdate(
+              'UPDATE ${t.actualTableName} SET dirty = 0 WHERE id = ? AND updated_at = ?',
+              variables: [Variable<String>(row.id as String), Variable<int>(row.updatedAt as int)],
+              updates: {t},
+            );
+          }
+        }
         for (final r in b.categories) {
           await (update(categories)
                 ..where((x) => x.id.equals(r.id) & x.updatedAt.equals(r.updatedAt)))
@@ -593,7 +757,12 @@ class AppDatabase extends _$AppDatabase {
       });
 
   /// Pe PC: tot ce s-a schimbat după ștampila [since].
-  Future<SyncBundle> changedSince(int since) async => SyncBundle(
+  Future<SyncBundle> changedSince(int since) async => _withNutrition(
+      await _financeChangedSince(since),
+      await _nutritionRows(
+          (t) => _col<int>(t, 'server_updated_at').isBiggerThanValue(since)));
+
+  Future<SyncBundle> _financeChangedSince(int since) async => SyncBundle(
         categories: await (select(categories)
               ..where((x) => x.serverUpdatedAt.isBiggerThanValue(since)))
             .get(),
@@ -657,6 +826,26 @@ class AppDatabase extends _$AppDatabase {
               serverUpdatedAt: isServer ? nextStamp() : r.serverUpdatedAt));
           applied++;
         }
+        final n = b.nutritionLists;
+        for (var i = 0; i < n.length; i++) {
+          final t = _nutritionTables[i];
+          for (final r in n[i]) {
+            final row = r as dynamic;
+            final l = await (select(t)
+                  ..where((_) => _col<String>(t, 'id').equals(row.id as String)))
+                .getSingleOrNull() as dynamic;
+            if (l != null &&
+                !wins(l.updatedAt as int, l.dirty as bool, row.updatedAt as int)) {
+              continue;
+            }
+            // copyWith păstrează tipul rândului (Food, FoodEntry…), cerut de drift.
+            final Insertable<Object?> copy = row.copyWith(
+                dirty: false,
+                serverUpdatedAt: isServer ? nextStamp() : row.serverUpdatedAt as int);
+            await into(t).insertOnConflictUpdate(copy);
+            applied++;
+          }
+        }
         return applied;
       });
 }
@@ -667,23 +856,63 @@ class SyncBundle {
   final List<CategoryRule> rules;
   final List<Txn> transactions;
   final List<Budget> budgets;
+  final List<Food> foods;
+  final List<FoodEntry> foodEntries;
+  final List<BodyWeight> weights;
+  final List<NutritionProfile> profiles;
 
   const SyncBundle({
     this.categories = const [],
     this.rules = const [],
     this.transactions = const [],
     this.budgets = const [],
+    this.foods = const [],
+    this.foodEntries = const [],
+    this.weights = const [],
+    this.profiles = const [],
   });
 
-  bool get isEmpty =>
-      categories.isEmpty && rules.isEmpty && transactions.isEmpty && budgets.isEmpty;
+  SyncBundle copyWith({
+    List<Food>? foods,
+    List<FoodEntry>? foodEntries,
+    List<BodyWeight>? weights,
+    List<NutritionProfile>? profiles,
+  }) =>
+      SyncBundle(
+        categories: categories,
+        rules: rules,
+        transactions: transactions,
+        budgets: budgets,
+        foods: foods ?? this.foods,
+        foodEntries: foodEntries ?? this.foodEntries,
+        weights: weights ?? this.weights,
+        profiles: profiles ?? this.profiles,
+      );
+
+  /// Listele de alimentație, în ordinea `_nutritionTables`.
+  List<List<Object?>> get nutritionLists => [foods, foodEntries, weights, profiles];
+
+  bool get isEmpty => length == 0;
 
   int get length =>
-      categories.length + rules.length + transactions.length + budgets.length;
+      categories.length +
+      rules.length +
+      transactions.length +
+      budgets.length +
+      foods.length +
+      foodEntries.length +
+      weights.length +
+      profiles.length;
 
   /// Cea mai mare ștampilă de server din pachet.
   int get maxServerStamp {
     var m = 0;
+    for (final list in nutritionLists) {
+      for (final r in list) {
+        final s = (r as dynamic).serverUpdatedAt as int;
+        if (s > m) m = s;
+      }
+    }
     for (final r in categories) {
       if (r.serverUpdatedAt > m) m = r.serverUpdatedAt;
     }
@@ -704,6 +933,10 @@ class SyncBundle {
         'rules': [for (final r in rules) r.toJson()],
         'transactions': [for (final r in transactions) r.toJson()],
         'budgets': [for (final r in budgets) r.toJson()],
+        'foods': [for (final r in foods) r.toJson()],
+        'foodEntries': [for (final r in foodEntries) r.toJson()],
+        'weights': [for (final r in weights) r.toJson()],
+        'profiles': [for (final r in profiles) r.toJson()],
       };
 
   factory SyncBundle.fromJson(Map<String, dynamic> j) => SyncBundle(
@@ -722,6 +955,22 @@ class SyncBundle {
         budgets: [
           for (final r in (j['budgets'] as List? ?? const []))
             Budget.fromJson(Map<String, dynamic>.from(r as Map))
+        ],
+        foods: [
+          for (final r in (j['foods'] as List? ?? const []))
+            Food.fromJson(Map<String, dynamic>.from(r as Map))
+        ],
+        foodEntries: [
+          for (final r in (j['foodEntries'] as List? ?? const []))
+            FoodEntry.fromJson(Map<String, dynamic>.from(r as Map))
+        ],
+        weights: [
+          for (final r in (j['weights'] as List? ?? const []))
+            BodyWeight.fromJson(Map<String, dynamic>.from(r as Map))
+        ],
+        profiles: [
+          for (final r in (j['profiles'] as List? ?? const []))
+            NutritionProfile.fromJson(Map<String, dynamic>.from(r as Map))
         ],
       );
 }

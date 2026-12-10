@@ -2,6 +2,10 @@
 
 Personal finance app in Flutter: Windows (PC = database + sync server) and
 Android (phone = notification reader + sync client). UI text is Romanian.
+The app opens on a hub (`lib/features/home/hub_screen.dart`) with two modules:
+Finanțe and Alimentație (`lib/features/nutrition/`: calorie log, weight,
+advice). The built-in food catalog is `assets/foods_ro.json` (not in the DB);
+user foods, food entries, weights and the profile are synced tables.
 
 ## Mandatory rules
 - **Signed, installable builds only.** Follow the skill

@@ -26,6 +26,28 @@ pentru Finanțe); pe PC rulează installerul silențios și repornește aplicaț
 Codul: `lib/features/update/`, `UpdateInstaller.kt`.
 
 ## Ce face
+La pornire se deschide **panoul central (Acasă)** cu modulele **Finanțe** și
+**Alimentație**, fiecare cu un rezumat. Butonul din colțul stânga-sus sau gestul Înapoi
+(de pe prima filă) duce înapoi la Acasă.
+
+### Alimentație
+- **Profil:** sex, anul nașterii, înălțime, greutate actuală și dorită, activitate, ritm
+  (0,25–0,75 kg/săpt.). Ținta zilnică: metabolism Mifflin–St Jeor × activitate minus
+  deficitul ritmului (0,5 kg/săpt. ≈ 550 kcal), niciodată sub 1500 kcal (bărbați) /
+  1200 kcal (femei); fără deficit dacă IMC < 18,5. Proteine 1,6 g/kg, grăsimi 27%.
+- **Azi:** inelul de calorii, bare pentru macronutrienți, cele 4 mese. „+” deschide
+  căutarea (fără diacritice; cele folosite des apar primele), cantitate în grame sau
+  bucăți/porții. Ce nu există în catalog se adaugă ca „Aliment nou” (valori la 100 g).
+- Catalogul inclus (`assets/foods_ro.json`, ~290 alimente din Moldova/România) are
+  valori **aproximative**. Fiecare linie din jurnal păstrează valorile din momentul notării.
+- **Istoric** (7/30 zile față de țintă), **Greutate** (media pe 7 zile, data estimată
+  pentru țintă), **Sfaturi** (reguli locale: peste/sub țintă, proteine, dulciuri,
+  alcool, gustări, legume, stagnare) și, opțional, un **plan de mese de la Claude**
+  (aceeași cheie API; se trimit doar agregate, afișate înainte de trimitere).
+- Jurnalul, greutățile, profilul și alimentele proprii se sincronizează ca Finanțele.
+  Sfaturile sunt orientative, nu sfat medical.
+
+### Finanțe
 - Importă extrase **maib PDF** (mai multe luni deodată, fără dubluri).
 - Citește notificările de plată pe Android (Google Wallet și aplicația maib: „Achitare cu
   succes în sumă de…”, „Transferul în sumă de…”). La importul extrasului, plățile din
@@ -120,11 +142,15 @@ lib/features/import/    parser extras maib PDF, parser notificări, import
 lib/features/categories reguli, categorizator, ecrane
 lib/features/stats/     panou, statistici
 lib/features/insights/  motor de sfaturi, consilier AI
+lib/features/home/      panoul central (Acasă)
+lib/features/nutrition/ alimentație: catalog, calcule, reguli, ecrane
 lib/features/settings/  setări
 lib/l10n/               traduceri: app_ro.arb (șablon), app_ru.arb, app_en.arb
 android/.../BankNotificationListener.kt   ascultătorul de notificări
 ```
-O funcție nouă = un folder nou în `lib/features/`, plus un tab în `lib/app.dart`.
+O funcție nouă = un folder nou în `lib/features/`, plus un tab în `lib/app.dart`
+(`FinanceShell` / `NutritionShell`); un modul nou = o carte în `hub_screen.dart` și un
+shell în `app.dart`.
 Tabelele noi se adaugă în `tables.dart` (cu `SyncColumns`), cu `schemaVersion` mărit
 și o migrare în `database.dart`.
 

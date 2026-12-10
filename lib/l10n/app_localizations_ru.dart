@@ -1128,4 +1128,416 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get updateWrongSigner =>
       'Обновление подписано не тем же автором, что и установленное приложение, поэтому не установлено.';
+
+  @override
+  String get moduleFinance => 'Финансы';
+
+  @override
+  String get moduleNutrition => 'Питание';
+
+  @override
+  String get navHome => 'Главная';
+
+  @override
+  String get navToday => 'Сегодня';
+
+  @override
+  String get navHistory => 'История';
+
+  @override
+  String get navWeight => 'Вес';
+
+  @override
+  String get navProfile => 'Профиль';
+
+  @override
+  String get hubFinanceEmpty => 'Импортируйте выписку, чтобы увидеть расходы';
+
+  @override
+  String hubSpentThisMonth(Object amount) {
+    return 'Потрачено в этом месяце: $amount';
+  }
+
+  @override
+  String get hubNutritionEmpty => 'Калории, вес и советы по питанию';
+
+  @override
+  String hubKcalToday(Object kcal) {
+    return 'Сегодня: $kcal ккал';
+  }
+
+  @override
+  String hubKcalOfTarget(Object kcal, Object target) {
+    return 'Сегодня: $kcal из $target ккал';
+  }
+
+  @override
+  String hubWeight(Object weight) {
+    return 'Вес: $weight';
+  }
+
+  @override
+  String get today => 'Сегодня';
+
+  @override
+  String get yesterday => 'Вчера';
+
+  @override
+  String get mealBreakfast => 'Завтрак';
+
+  @override
+  String get mealLunch => 'Обед';
+
+  @override
+  String get mealDinner => 'Ужин';
+
+  @override
+  String get mealSnack => 'Перекусы';
+
+  @override
+  String get mealEmpty => 'Пока ничего не добавлено';
+
+  @override
+  String kcalLeft(Object kcal) {
+    return 'Осталось $kcal ккал';
+  }
+
+  @override
+  String kcalOver(Object kcal) {
+    return 'Превышение нормы на $kcal ккал';
+  }
+
+  @override
+  String kcalEaten(Object kcal) {
+    return 'Съедено $kcal ккал';
+  }
+
+  @override
+  String get proteinLabel => 'Белки';
+
+  @override
+  String get fatLabel => 'Жиры';
+
+  @override
+  String get carbsLabel => 'Углеводы';
+
+  @override
+  String get kcalLabel => 'Калории';
+
+  @override
+  String macrosLine(Object p, Object f, Object c) {
+    return 'Белки $p г · Жиры $f г · Углеводы $c г';
+  }
+
+  @override
+  String get profileNeededTitle => 'Заполните профиль';
+
+  @override
+  String get profileNeededBody =>
+      'Рост, возраст и вес нужны для расчёта дневной нормы калорий.';
+
+  @override
+  String addFoodTo(Object meal) {
+    return 'Добавить в «$meal»';
+  }
+
+  @override
+  String get newFood => 'Новый продукт';
+
+  @override
+  String get searchFoodHint => 'Поиск: яйцо, мамалыга, хлеб…';
+
+  @override
+  String foodNotFoundAdd(Object query) {
+    return '«$query» не найдено. Добавить';
+  }
+
+  @override
+  String kcalPer100(Object kcal) {
+    return '$kcal ккал/100 г';
+  }
+
+  @override
+  String get myFood => 'мой';
+
+  @override
+  String get quantityUnits => 'Штуки / порции';
+
+  @override
+  String get quantityGrams => 'Граммы';
+
+  @override
+  String get foodName => 'Название';
+
+  @override
+  String get valuesPer100Hint => 'Значения на 100 г, с этикетки.';
+
+  @override
+  String get portionName => 'Порция (необязательно)';
+
+  @override
+  String get portionNameHint => 'напр. шт.';
+
+  @override
+  String get portionGrams => 'Граммов в порции';
+
+  @override
+  String get profileTitle => 'Мои данные';
+
+  @override
+  String get sexMale => 'Мужчина';
+
+  @override
+  String get sexFemale => 'Женщина';
+
+  @override
+  String get birthYear => 'Год рождения';
+
+  @override
+  String get heightLabel => 'Рост';
+
+  @override
+  String get currentWeight => 'Текущий вес';
+
+  @override
+  String get targetWeight => 'Желаемый вес';
+
+  @override
+  String get activityLabel => 'Физическая активность';
+
+  @override
+  String get activitySedentary => 'Сидячий образ жизни';
+
+  @override
+  String get activityLight => 'Лёгкая (спорт 1–3 раза в неделю)';
+
+  @override
+  String get activityModerate => 'Умеренная (спорт 3–5 раз в неделю)';
+
+  @override
+  String get activityHigh => 'Высокая (ежедневный спорт / физ. труд)';
+
+  @override
+  String get paceLabel => 'Темп снижения веса в неделю';
+
+  @override
+  String get paceKeep => 'Поддержание';
+
+  @override
+  String get profileSaved => 'Профиль сохранён';
+
+  @override
+  String get dailyTarget => 'Дневная норма';
+
+  @override
+  String maintenanceLine(Object kcal, Object bmr) {
+    return 'Поддержание: $kcal ккал · Базовый обмен: $bmr ккал';
+  }
+
+  @override
+  String bmiLine(Object bmi) {
+    return 'ИМТ: $bmi';
+  }
+
+  @override
+  String get underweightWarning =>
+      'ИМТ ниже 18,5: дефицит калорий не рекомендуется. Проконсультируйтесь с врачом.';
+
+  @override
+  String get targetClamped =>
+      'Норма поднята до безопасного минимума калорий; снижение веса будет медленнее.';
+
+  @override
+  String get myFoods => 'Мои продукты';
+
+  @override
+  String get myFoodsEmpty => 'Здесь появятся добавленные вами продукты.';
+
+  @override
+  String get nutritionDisclaimer =>
+      'Расчёты и советы ориентировочные и не являются медицинской рекомендацией. Значения продуктов приблизительные.';
+
+  @override
+  String get addWeight => 'Добавить вес';
+
+  @override
+  String get noWeightsTitle => 'Вес не записан';
+
+  @override
+  String get noWeightsBody =>
+      'Взвешивайтесь утром до завтрака, чтобы значения были сопоставимы.';
+
+  @override
+  String weightTrendLine(Object weight) {
+    return 'Среднее за 7 дней: $weight';
+  }
+
+  @override
+  String weightLossRate(Object kg) {
+    return 'Снижение $kg кг в неделю';
+  }
+
+  @override
+  String weightGainRate(Object kg) {
+    return 'Рост $kg кг в неделю';
+  }
+
+  @override
+  String targetWeightLine(Object weight) {
+    return 'Цель: $weight';
+  }
+
+  @override
+  String targetEta(Object weight, Object date) {
+    return 'Цель $weight: примерно к $date';
+  }
+
+  @override
+  String get weightChart => 'Динамика';
+
+  @override
+  String get weightHistory => 'Измерения';
+
+  @override
+  String lastNDays(Object n) {
+    return 'Последние $n дней';
+  }
+
+  @override
+  String get kcalPerDay => 'Калории в день';
+
+  @override
+  String get periodAverages => 'Среднее за отмеченные дни';
+
+  @override
+  String get noFoodLogged => 'За этот период ничего не записано.';
+
+  @override
+  String avgKcalLine(Object kcal, Object target) {
+    return 'Среднее: $kcal ккал (норма $target)';
+  }
+
+  @override
+  String daysLogged(Object n, Object total) {
+    return 'Отмечено дней: $n из $total';
+  }
+
+  @override
+  String get nutritionInsightsIntro =>
+      'Советы на основе последних 7 отмеченных дней (без сегодняшнего).';
+
+  @override
+  String get nInsProfileTitle => 'Заполните профиль';
+
+  @override
+  String get nInsProfileBody =>
+      'Без профиля и веса нельзя рассчитать дневную норму.';
+
+  @override
+  String get nInsLogMoreTitle => 'Записывайте чаще';
+
+  @override
+  String nInsLogMoreBody(Object days) {
+    return 'Вы отметили питание за $days из последних 7 дней. Советы точнее после 3–4 полностью отмеченных дней.';
+  }
+
+  @override
+  String get nInsTooLowTitle => 'Слишком мало калорий';
+
+  @override
+  String nInsTooLowBody(Object kcal, Object min) {
+    return 'В среднем $kcal ккал/день, ниже безопасного минимума $min ккал. Слишком большой дефицит замедляет обмен веществ и ведёт к потере мышц.';
+  }
+
+  @override
+  String get nInsOverTitle => 'Выше нормы';
+
+  @override
+  String nInsOverBody(Object kcal, Object target, Object grams) {
+    return 'В среднем $kcal ккал/день при норме $target. Избыток — примерно $grams г в неделю.';
+  }
+
+  @override
+  String get nInsOnTargetTitle => 'В норме';
+
+  @override
+  String nInsOnTargetBody(Object kcal, Object target) {
+    return 'Среднее $kcal ккал/день близко к норме $target. Так держать!';
+  }
+
+  @override
+  String get nInsProteinTitle => 'Мало белка';
+
+  @override
+  String nInsProteinBody(Object protein, Object target, Object foods) {
+    return 'В среднем $protein г/день при норме $target г. Белок даёт сытость и сохраняет мышцы. Идеи: $foods.';
+  }
+
+  @override
+  String get nInsSweetsTitle => 'Много сладкого';
+
+  @override
+  String nInsSweetsBody(Object share) {
+    return 'Сладкое и сладкие напитки дают $share калорий. Попробуйте фрукты или йогурт.';
+  }
+
+  @override
+  String get nInsAlcoholTitle => 'Калории из алкоголя';
+
+  @override
+  String nInsAlcoholBody(Object share) {
+    return 'Алкоголь даёт $share калорий и повышает аппетит.';
+  }
+
+  @override
+  String get nInsSnacksTitle => 'Много перекусов';
+
+  @override
+  String nInsSnacksBody(Object share) {
+    return 'Перекусы дают $share калорий. Более сытные основные приёмы пищи уменьшают перекусы.';
+  }
+
+  @override
+  String get nInsProduceTitle => 'Больше овощей и фруктов';
+
+  @override
+  String nInsProduceBody(Object grams) {
+    return 'В среднем $grams г/день; рекомендуется не менее 400 г. Они малокалорийны и насыщают.';
+  }
+
+  @override
+  String get nInsPlateauTitle => 'Вес стоит на месте';
+
+  @override
+  String get nInsPlateauBody =>
+      'Среднее за 7 дней не снижалось 2 недели. Проверьте порции (взвешивайте) и записывайте напитки.';
+
+  @override
+  String get mealPlanTitle => 'План питания от Claude';
+
+  @override
+  String get mealPlanHelp =>
+      'Отправляет норму, средние за 7 дней, частые продукты и бюджет на продукты; вы получите план на 3 дня со списком покупок. Перед отправкой видно, что именно уходит.';
+
+  @override
+  String get mealPlanNoKey =>
+      'Добавьте ключ API Anthropic в Финансы → Настройки → Советы ИИ, чтобы получить план питания.';
+
+  @override
+  String get mealPlanAsk => 'Получить план питания';
+
+  @override
+  String get mealPlanSendTitle => 'Будут отправлены эти данные';
+
+  @override
+  String get mealPlanSendBody =>
+      'Только агрегаты, без имени, контактов и банковских данных:';
+
+  @override
+  String get send => 'Отправить';
+
+  @override
+  String hubLeftFromIncome(Object amount) {
+    return 'Остаток от дохода: $amount';
+  }
 }

@@ -1129,4 +1129,416 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get updateWrongSigner =>
       'The update isn\'t signed by the same author as the installed app, so it was not installed.';
+
+  @override
+  String get moduleFinance => 'Finances';
+
+  @override
+  String get moduleNutrition => 'Nutrition';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navToday => 'Today';
+
+  @override
+  String get navHistory => 'History';
+
+  @override
+  String get navWeight => 'Weight';
+
+  @override
+  String get navProfile => 'Profile';
+
+  @override
+  String get hubFinanceEmpty => 'Import a statement to see your spending';
+
+  @override
+  String hubSpentThisMonth(Object amount) {
+    return 'Spent this month: $amount';
+  }
+
+  @override
+  String get hubNutritionEmpty => 'Calories, weight and eating advice';
+
+  @override
+  String hubKcalToday(Object kcal) {
+    return 'Today: $kcal kcal';
+  }
+
+  @override
+  String hubKcalOfTarget(Object kcal, Object target) {
+    return 'Today: $kcal of $target kcal';
+  }
+
+  @override
+  String hubWeight(Object weight) {
+    return 'Weight: $weight';
+  }
+
+  @override
+  String get today => 'Today';
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String get mealBreakfast => 'Breakfast';
+
+  @override
+  String get mealLunch => 'Lunch';
+
+  @override
+  String get mealDinner => 'Dinner';
+
+  @override
+  String get mealSnack => 'Snacks';
+
+  @override
+  String get mealEmpty => 'Nothing logged yet';
+
+  @override
+  String kcalLeft(Object kcal) {
+    return '$kcal kcal left';
+  }
+
+  @override
+  String kcalOver(Object kcal) {
+    return '$kcal kcal over target';
+  }
+
+  @override
+  String kcalEaten(Object kcal) {
+    return '$kcal kcal eaten';
+  }
+
+  @override
+  String get proteinLabel => 'Protein';
+
+  @override
+  String get fatLabel => 'Fat';
+
+  @override
+  String get carbsLabel => 'Carbs';
+
+  @override
+  String get kcalLabel => 'Calories';
+
+  @override
+  String macrosLine(Object p, Object f, Object c) {
+    return 'Protein $p g · Fat $f g · Carbs $c g';
+  }
+
+  @override
+  String get profileNeededTitle => 'Complete your profile';
+
+  @override
+  String get profileNeededBody =>
+      'Height, age and weight are needed for your daily calorie target.';
+
+  @override
+  String addFoodTo(Object meal) {
+    return 'Add to $meal';
+  }
+
+  @override
+  String get newFood => 'New food';
+
+  @override
+  String get searchFoodHint => 'Search: egg, polenta, bread…';
+
+  @override
+  String foodNotFoundAdd(Object query) {
+    return '“$query” not found. Add it';
+  }
+
+  @override
+  String kcalPer100(Object kcal) {
+    return '$kcal kcal/100 g';
+  }
+
+  @override
+  String get myFood => 'mine';
+
+  @override
+  String get quantityUnits => 'Pieces / portions';
+
+  @override
+  String get quantityGrams => 'Grams';
+
+  @override
+  String get foodName => 'Name';
+
+  @override
+  String get valuesPer100Hint => 'Values per 100 g, from the label.';
+
+  @override
+  String get portionName => 'Portion (optional)';
+
+  @override
+  String get portionNameHint => 'e.g. piece';
+
+  @override
+  String get portionGrams => 'Grams/portion';
+
+  @override
+  String get profileTitle => 'My details';
+
+  @override
+  String get sexMale => 'Male';
+
+  @override
+  String get sexFemale => 'Female';
+
+  @override
+  String get birthYear => 'Birth year';
+
+  @override
+  String get heightLabel => 'Height';
+
+  @override
+  String get currentWeight => 'Current weight';
+
+  @override
+  String get targetWeight => 'Target weight';
+
+  @override
+  String get activityLabel => 'Activity level';
+
+  @override
+  String get activitySedentary => 'Sedentary (desk job, little exercise)';
+
+  @override
+  String get activityLight => 'Light (exercise 1–3 times/week)';
+
+  @override
+  String get activityModerate => 'Moderate (exercise 3–5 times/week)';
+
+  @override
+  String get activityHigh => 'High (daily exercise / physical work)';
+
+  @override
+  String get paceLabel => 'Weekly weight-loss pace';
+
+  @override
+  String get paceKeep => 'Maintain';
+
+  @override
+  String get profileSaved => 'Profile saved';
+
+  @override
+  String get dailyTarget => 'Daily target';
+
+  @override
+  String maintenanceLine(Object kcal, Object bmr) {
+    return 'Maintenance: $kcal kcal · Basal metabolism: $bmr kcal';
+  }
+
+  @override
+  String bmiLine(Object bmi) {
+    return 'BMI: $bmi';
+  }
+
+  @override
+  String get underweightWarning =>
+      'BMI is below 18.5: a calorie deficit is not recommended. Talk to a doctor.';
+
+  @override
+  String get targetClamped =>
+      'The target was raised to the safe calorie minimum; weight loss will be slower.';
+
+  @override
+  String get myFoods => 'My foods';
+
+  @override
+  String get myFoodsEmpty => 'Foods you add appear here.';
+
+  @override
+  String get nutritionDisclaimer =>
+      'Calculations and advice are approximate and not medical advice. Food values are approximate.';
+
+  @override
+  String get addWeight => 'Add weight';
+
+  @override
+  String get noWeightsTitle => 'No weight logged';
+
+  @override
+  String get noWeightsBody =>
+      'Weigh yourself in the morning before breakfast for comparable values.';
+
+  @override
+  String weightTrendLine(Object weight) {
+    return '7-day average: $weight';
+  }
+
+  @override
+  String weightLossRate(Object kg) {
+    return 'Losing $kg kg per week';
+  }
+
+  @override
+  String weightGainRate(Object kg) {
+    return 'Gaining $kg kg per week';
+  }
+
+  @override
+  String targetWeightLine(Object weight) {
+    return 'Target: $weight';
+  }
+
+  @override
+  String targetEta(Object weight, Object date) {
+    return 'Target $weight: estimated by $date';
+  }
+
+  @override
+  String get weightChart => 'Progress';
+
+  @override
+  String get weightHistory => 'Measurements';
+
+  @override
+  String lastNDays(Object n) {
+    return 'Last $n days';
+  }
+
+  @override
+  String get kcalPerDay => 'Calories per day';
+
+  @override
+  String get periodAverages => 'Average of logged days';
+
+  @override
+  String get noFoodLogged => 'No meals logged in this period.';
+
+  @override
+  String avgKcalLine(Object kcal, Object target) {
+    return 'Average: $kcal kcal (target $target)';
+  }
+
+  @override
+  String daysLogged(Object n, Object total) {
+    return 'Days logged: $n of $total';
+  }
+
+  @override
+  String get nutritionInsightsIntro =>
+      'Advice based on the last 7 logged days (not counting today).';
+
+  @override
+  String get nInsProfileTitle => 'Complete your profile';
+
+  @override
+  String get nInsProfileBody =>
+      'Without a profile and weight the daily target cannot be calculated.';
+
+  @override
+  String get nInsLogMoreTitle => 'Log more often';
+
+  @override
+  String nInsLogMoreBody(Object days) {
+    return 'You logged meals on $days of the last 7 days. Advice gets accurate after 3–4 fully logged days.';
+  }
+
+  @override
+  String get nInsTooLowTitle => 'Eating too little';
+
+  @override
+  String nInsTooLowBody(Object kcal, Object min) {
+    return 'You average $kcal kcal/day, below the safe minimum of $min kcal. Too large a deficit slows metabolism and costs muscle.';
+  }
+
+  @override
+  String get nInsOverTitle => 'Above target';
+
+  @override
+  String nInsOverBody(Object kcal, Object target, Object grams) {
+    return 'You average $kcal kcal/day vs a $target target. The surplus is about $grams g a week.';
+  }
+
+  @override
+  String get nInsOnTargetTitle => 'On target';
+
+  @override
+  String nInsOnTargetBody(Object kcal, Object target) {
+    return 'Your $kcal kcal/day average is close to the $target target. Keep it up!';
+  }
+
+  @override
+  String get nInsProteinTitle => 'Too little protein';
+
+  @override
+  String nInsProteinBody(Object protein, Object target, Object foods) {
+    return 'You average $protein g/day vs $target g. Protein keeps you full and preserves muscle. Ideas: $foods.';
+  }
+
+  @override
+  String get nInsSweetsTitle => 'Lots of sweets';
+
+  @override
+  String nInsSweetsBody(Object share) {
+    return 'Sweets and sugary drinks make up $share of calories. Try fruit or yogurt instead.';
+  }
+
+  @override
+  String get nInsAlcoholTitle => 'Calories from alcohol';
+
+  @override
+  String nInsAlcoholBody(Object share) {
+    return 'Alcohol makes up $share of calories and boosts appetite.';
+  }
+
+  @override
+  String get nInsSnacksTitle => 'Lots of snacks';
+
+  @override
+  String nInsSnacksBody(Object share) {
+    return 'Snacks make up $share of calories. More filling main meals cut snacking.';
+  }
+
+  @override
+  String get nInsProduceTitle => 'More vegetables and fruit';
+
+  @override
+  String nInsProduceBody(Object grams) {
+    return 'You average $grams g/day; at least 400 g is recommended. They are low in calories and filling.';
+  }
+
+  @override
+  String get nInsPlateauTitle => 'Weight has stalled';
+
+  @override
+  String get nInsPlateauBody =>
+      'The 7-day average has not dropped in 2 weeks. Check portions (weigh them) and log drinks too.';
+
+  @override
+  String get mealPlanTitle => 'Meal plan from Claude';
+
+  @override
+  String get mealPlanHelp =>
+      'Sends your target, 7-day averages, frequent foods and grocery budget, and returns a 3-day plan with a shopping list. You see exactly what is sent first.';
+
+  @override
+  String get mealPlanNoKey =>
+      'Add an Anthropic API key in Finances → Settings → AI advice to get a meal plan.';
+
+  @override
+  String get mealPlanAsk => 'Get a meal plan';
+
+  @override
+  String get mealPlanSendTitle => 'This data will be sent';
+
+  @override
+  String get mealPlanSendBody =>
+      'Only aggregates, no name, contacts or bank details:';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String hubLeftFromIncome(Object amount) {
+    return 'Left from income: $amount';
+  }
 }

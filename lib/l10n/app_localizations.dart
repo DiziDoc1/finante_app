@@ -1909,6 +1909,684 @@ abstract class AppLocalizations {
   /// In ro, this message translates to:
   /// **'Actualizarea nu e semnată de același autor ca aplicația instalată, așa că nu a fost instalată.'**
   String get updateWrongSigner;
+
+  /// No description provided for @moduleFinance.
+  ///
+  /// In ro, this message translates to:
+  /// **'Finanțe'**
+  String get moduleFinance;
+
+  /// No description provided for @moduleNutrition.
+  ///
+  /// In ro, this message translates to:
+  /// **'Alimentație'**
+  String get moduleNutrition;
+
+  /// No description provided for @navHome.
+  ///
+  /// In ro, this message translates to:
+  /// **'Acasă'**
+  String get navHome;
+
+  /// No description provided for @navToday.
+  ///
+  /// In ro, this message translates to:
+  /// **'Azi'**
+  String get navToday;
+
+  /// No description provided for @navHistory.
+  ///
+  /// In ro, this message translates to:
+  /// **'Istoric'**
+  String get navHistory;
+
+  /// No description provided for @navWeight.
+  ///
+  /// In ro, this message translates to:
+  /// **'Greutate'**
+  String get navWeight;
+
+  /// No description provided for @navProfile.
+  ///
+  /// In ro, this message translates to:
+  /// **'Profil'**
+  String get navProfile;
+
+  /// No description provided for @hubFinanceEmpty.
+  ///
+  /// In ro, this message translates to:
+  /// **'Importă un extras ca să vezi cheltuielile'**
+  String get hubFinanceEmpty;
+
+  /// No description provided for @hubSpentThisMonth.
+  ///
+  /// In ro, this message translates to:
+  /// **'Cheltuit luna aceasta: {amount}'**
+  String hubSpentThisMonth(Object amount);
+
+  /// No description provided for @hubNutritionEmpty.
+  ///
+  /// In ro, this message translates to:
+  /// **'Calorii, greutate și sfaturi de alimentație'**
+  String get hubNutritionEmpty;
+
+  /// No description provided for @hubKcalToday.
+  ///
+  /// In ro, this message translates to:
+  /// **'Azi: {kcal} kcal'**
+  String hubKcalToday(Object kcal);
+
+  /// No description provided for @hubKcalOfTarget.
+  ///
+  /// In ro, this message translates to:
+  /// **'Azi: {kcal} din {target} kcal'**
+  String hubKcalOfTarget(Object kcal, Object target);
+
+  /// No description provided for @hubWeight.
+  ///
+  /// In ro, this message translates to:
+  /// **'Greutate: {weight}'**
+  String hubWeight(Object weight);
+
+  /// No description provided for @today.
+  ///
+  /// In ro, this message translates to:
+  /// **'Azi'**
+  String get today;
+
+  /// No description provided for @yesterday.
+  ///
+  /// In ro, this message translates to:
+  /// **'Ieri'**
+  String get yesterday;
+
+  /// No description provided for @mealBreakfast.
+  ///
+  /// In ro, this message translates to:
+  /// **'Mic dejun'**
+  String get mealBreakfast;
+
+  /// No description provided for @mealLunch.
+  ///
+  /// In ro, this message translates to:
+  /// **'Prânz'**
+  String get mealLunch;
+
+  /// No description provided for @mealDinner.
+  ///
+  /// In ro, this message translates to:
+  /// **'Cină'**
+  String get mealDinner;
+
+  /// No description provided for @mealSnack.
+  ///
+  /// In ro, this message translates to:
+  /// **'Gustări'**
+  String get mealSnack;
+
+  /// No description provided for @mealEmpty.
+  ///
+  /// In ro, this message translates to:
+  /// **'Nimic notat încă'**
+  String get mealEmpty;
+
+  /// No description provided for @kcalLeft.
+  ///
+  /// In ro, this message translates to:
+  /// **'Mai poți mânca {kcal} kcal'**
+  String kcalLeft(Object kcal);
+
+  /// No description provided for @kcalOver.
+  ///
+  /// In ro, this message translates to:
+  /// **'Ai depășit ținta cu {kcal} kcal'**
+  String kcalOver(Object kcal);
+
+  /// No description provided for @kcalEaten.
+  ///
+  /// In ro, this message translates to:
+  /// **'Ai mâncat {kcal} kcal'**
+  String kcalEaten(Object kcal);
+
+  /// No description provided for @proteinLabel.
+  ///
+  /// In ro, this message translates to:
+  /// **'Proteine'**
+  String get proteinLabel;
+
+  /// No description provided for @fatLabel.
+  ///
+  /// In ro, this message translates to:
+  /// **'Grăsimi'**
+  String get fatLabel;
+
+  /// No description provided for @carbsLabel.
+  ///
+  /// In ro, this message translates to:
+  /// **'Carbohidrați'**
+  String get carbsLabel;
+
+  /// No description provided for @kcalLabel.
+  ///
+  /// In ro, this message translates to:
+  /// **'Calorii'**
+  String get kcalLabel;
+
+  /// No description provided for @macrosLine.
+  ///
+  /// In ro, this message translates to:
+  /// **'Proteine {p} g · Grăsimi {f} g · Carbohidrați {c} g'**
+  String macrosLine(Object p, Object f, Object c);
+
+  /// No description provided for @profileNeededTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Completează profilul'**
+  String get profileNeededTitle;
+
+  /// No description provided for @profileNeededBody.
+  ///
+  /// In ro, this message translates to:
+  /// **'Înălțimea, vârsta și greutatea sunt necesare pentru ținta zilnică de calorii.'**
+  String get profileNeededBody;
+
+  /// No description provided for @addFoodTo.
+  ///
+  /// In ro, this message translates to:
+  /// **'Adaugă la {meal}'**
+  String addFoodTo(Object meal);
+
+  /// No description provided for @newFood.
+  ///
+  /// In ro, this message translates to:
+  /// **'Aliment nou'**
+  String get newFood;
+
+  /// No description provided for @searchFoodHint.
+  ///
+  /// In ro, this message translates to:
+  /// **'Caută: ou, mămăligă, pâine…'**
+  String get searchFoodHint;
+
+  /// No description provided for @foodNotFoundAdd.
+  ///
+  /// In ro, this message translates to:
+  /// **'Nu am găsit „{query}”. Adaugă-l'**
+  String foodNotFoundAdd(Object query);
+
+  /// No description provided for @kcalPer100.
+  ///
+  /// In ro, this message translates to:
+  /// **'{kcal} kcal/100 g'**
+  String kcalPer100(Object kcal);
+
+  /// No description provided for @myFood.
+  ///
+  /// In ro, this message translates to:
+  /// **'al meu'**
+  String get myFood;
+
+  /// No description provided for @quantityUnits.
+  ///
+  /// In ro, this message translates to:
+  /// **'Bucăți / porții'**
+  String get quantityUnits;
+
+  /// No description provided for @quantityGrams.
+  ///
+  /// In ro, this message translates to:
+  /// **'Grame'**
+  String get quantityGrams;
+
+  /// No description provided for @foodName.
+  ///
+  /// In ro, this message translates to:
+  /// **'Denumire'**
+  String get foodName;
+
+  /// No description provided for @valuesPer100Hint.
+  ///
+  /// In ro, this message translates to:
+  /// **'Valorile la 100 g, de pe etichetă.'**
+  String get valuesPer100Hint;
+
+  /// No description provided for @portionName.
+  ///
+  /// In ro, this message translates to:
+  /// **'Porție (opțional)'**
+  String get portionName;
+
+  /// No description provided for @portionNameHint.
+  ///
+  /// In ro, this message translates to:
+  /// **'ex. buc.'**
+  String get portionNameHint;
+
+  /// No description provided for @portionGrams.
+  ///
+  /// In ro, this message translates to:
+  /// **'Grame/porție'**
+  String get portionGrams;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Datele mele'**
+  String get profileTitle;
+
+  /// No description provided for @sexMale.
+  ///
+  /// In ro, this message translates to:
+  /// **'Bărbat'**
+  String get sexMale;
+
+  /// No description provided for @sexFemale.
+  ///
+  /// In ro, this message translates to:
+  /// **'Femeie'**
+  String get sexFemale;
+
+  /// No description provided for @birthYear.
+  ///
+  /// In ro, this message translates to:
+  /// **'Anul nașterii'**
+  String get birthYear;
+
+  /// No description provided for @heightLabel.
+  ///
+  /// In ro, this message translates to:
+  /// **'Înălțime'**
+  String get heightLabel;
+
+  /// No description provided for @currentWeight.
+  ///
+  /// In ro, this message translates to:
+  /// **'Greutatea actuală'**
+  String get currentWeight;
+
+  /// No description provided for @targetWeight.
+  ///
+  /// In ro, this message translates to:
+  /// **'Greutatea dorită'**
+  String get targetWeight;
+
+  /// No description provided for @activityLabel.
+  ///
+  /// In ro, this message translates to:
+  /// **'Activitate fizică'**
+  String get activityLabel;
+
+  /// No description provided for @activitySedentary.
+  ///
+  /// In ro, this message translates to:
+  /// **'Sedentar (birou, puțină mișcare)'**
+  String get activitySedentary;
+
+  /// No description provided for @activityLight.
+  ///
+  /// In ro, this message translates to:
+  /// **'Ușoară (sport 1–3 ori/săpt.)'**
+  String get activityLight;
+
+  /// No description provided for @activityModerate.
+  ///
+  /// In ro, this message translates to:
+  /// **'Moderată (sport 3–5 ori/săpt.)'**
+  String get activityModerate;
+
+  /// No description provided for @activityHigh.
+  ///
+  /// In ro, this message translates to:
+  /// **'Ridicată (sport zilnic / muncă fizică)'**
+  String get activityHigh;
+
+  /// No description provided for @paceLabel.
+  ///
+  /// In ro, this message translates to:
+  /// **'Ritm de slăbire pe săptămână'**
+  String get paceLabel;
+
+  /// No description provided for @paceKeep.
+  ///
+  /// In ro, this message translates to:
+  /// **'Menținere'**
+  String get paceKeep;
+
+  /// No description provided for @profileSaved.
+  ///
+  /// In ro, this message translates to:
+  /// **'Profil salvat'**
+  String get profileSaved;
+
+  /// No description provided for @dailyTarget.
+  ///
+  /// In ro, this message translates to:
+  /// **'Ținta zilnică'**
+  String get dailyTarget;
+
+  /// No description provided for @maintenanceLine.
+  ///
+  /// In ro, this message translates to:
+  /// **'Menținere: {kcal} kcal · Metabolism bazal: {bmr} kcal'**
+  String maintenanceLine(Object kcal, Object bmr);
+
+  /// No description provided for @bmiLine.
+  ///
+  /// In ro, this message translates to:
+  /// **'IMC: {bmi}'**
+  String bmiLine(Object bmi);
+
+  /// No description provided for @underweightWarning.
+  ///
+  /// In ro, this message translates to:
+  /// **'IMC-ul e sub 18,5: nu se recomandă deficit caloric. Discută cu un medic.'**
+  String get underweightWarning;
+
+  /// No description provided for @targetClamped.
+  ///
+  /// In ro, this message translates to:
+  /// **'Ținta a fost ridicată la minimul sigur de calorii; slăbirea va fi mai lentă.'**
+  String get targetClamped;
+
+  /// No description provided for @myFoods.
+  ///
+  /// In ro, this message translates to:
+  /// **'Alimentele mele'**
+  String get myFoods;
+
+  /// No description provided for @myFoodsEmpty.
+  ///
+  /// In ro, this message translates to:
+  /// **'Alimentele adăugate de tine apar aici.'**
+  String get myFoodsEmpty;
+
+  /// No description provided for @nutritionDisclaimer.
+  ///
+  /// In ro, this message translates to:
+  /// **'Calculele și sfaturile sunt orientative, nu sfat medical. Valorile alimentelor sunt aproximative.'**
+  String get nutritionDisclaimer;
+
+  /// No description provided for @addWeight.
+  ///
+  /// In ro, this message translates to:
+  /// **'Adaugă greutate'**
+  String get addWeight;
+
+  /// No description provided for @noWeightsTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Nicio greutate notată'**
+  String get noWeightsTitle;
+
+  /// No description provided for @noWeightsBody.
+  ///
+  /// In ro, this message translates to:
+  /// **'Cântărește-te dimineața, înainte de micul dejun, pentru valori comparabile.'**
+  String get noWeightsBody;
+
+  /// No description provided for @weightTrendLine.
+  ///
+  /// In ro, this message translates to:
+  /// **'Media pe 7 zile: {weight}'**
+  String weightTrendLine(Object weight);
+
+  /// No description provided for @weightLossRate.
+  ///
+  /// In ro, this message translates to:
+  /// **'Scazi cu {kg} kg pe săptămână'**
+  String weightLossRate(Object kg);
+
+  /// No description provided for @weightGainRate.
+  ///
+  /// In ro, this message translates to:
+  /// **'Crești cu {kg} kg pe săptămână'**
+  String weightGainRate(Object kg);
+
+  /// No description provided for @targetWeightLine.
+  ///
+  /// In ro, this message translates to:
+  /// **'Ținta: {weight}'**
+  String targetWeightLine(Object weight);
+
+  /// No description provided for @targetEta.
+  ///
+  /// In ro, this message translates to:
+  /// **'Ținta {weight}: estimat pe {date}'**
+  String targetEta(Object weight, Object date);
+
+  /// No description provided for @weightChart.
+  ///
+  /// In ro, this message translates to:
+  /// **'Evoluție'**
+  String get weightChart;
+
+  /// No description provided for @weightHistory.
+  ///
+  /// In ro, this message translates to:
+  /// **'Măsurători'**
+  String get weightHistory;
+
+  /// No description provided for @lastNDays.
+  ///
+  /// In ro, this message translates to:
+  /// **'Ultimele {n} zile'**
+  String lastNDays(Object n);
+
+  /// No description provided for @kcalPerDay.
+  ///
+  /// In ro, this message translates to:
+  /// **'Calorii pe zi'**
+  String get kcalPerDay;
+
+  /// No description provided for @periodAverages.
+  ///
+  /// In ro, this message translates to:
+  /// **'Media zilelor notate'**
+  String get periodAverages;
+
+  /// No description provided for @noFoodLogged.
+  ///
+  /// In ro, this message translates to:
+  /// **'Nicio masă notată în această perioadă.'**
+  String get noFoodLogged;
+
+  /// No description provided for @avgKcalLine.
+  ///
+  /// In ro, this message translates to:
+  /// **'Media: {kcal} kcal (ținta {target})'**
+  String avgKcalLine(Object kcal, Object target);
+
+  /// No description provided for @daysLogged.
+  ///
+  /// In ro, this message translates to:
+  /// **'Zile notate: {n} din {total}'**
+  String daysLogged(Object n, Object total);
+
+  /// No description provided for @nutritionInsightsIntro.
+  ///
+  /// In ro, this message translates to:
+  /// **'Sfaturi pe baza ultimelor 7 zile notate (fără ziua de azi).'**
+  String get nutritionInsightsIntro;
+
+  /// No description provided for @nInsProfileTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Completează profilul'**
+  String get nInsProfileTitle;
+
+  /// No description provided for @nInsProfileBody.
+  ///
+  /// In ro, this message translates to:
+  /// **'Fără profil și greutate nu pot calcula ținta zilnică de calorii.'**
+  String get nInsProfileBody;
+
+  /// No description provided for @nInsLogMoreTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Notează mai des'**
+  String get nInsLogMoreTitle;
+
+  /// No description provided for @nInsLogMoreBody.
+  ///
+  /// In ro, this message translates to:
+  /// **'Ai notat mesele în {days} din ultimele 7 zile. Sfaturile devin precise de la 3–4 zile notate complet.'**
+  String nInsLogMoreBody(Object days);
+
+  /// No description provided for @nInsTooLowTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Mănânci prea puțin'**
+  String get nInsTooLowTitle;
+
+  /// No description provided for @nInsTooLowBody.
+  ///
+  /// In ro, this message translates to:
+  /// **'Media e {kcal} kcal/zi, sub minimul sigur de {min} kcal. Deficitul prea mare încetinește metabolismul și pierzi masă musculară.'**
+  String nInsTooLowBody(Object kcal, Object min);
+
+  /// No description provided for @nInsOverTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Peste țintă'**
+  String get nInsOverTitle;
+
+  /// No description provided for @nInsOverBody.
+  ///
+  /// In ro, this message translates to:
+  /// **'Media e {kcal} kcal/zi, ținta {target}. Surplusul înseamnă cam {grams} g în plus pe săptămână.'**
+  String nInsOverBody(Object kcal, Object target, Object grams);
+
+  /// No description provided for @nInsOnTargetTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'În țintă'**
+  String get nInsOnTargetTitle;
+
+  /// No description provided for @nInsOnTargetBody.
+  ///
+  /// In ro, this message translates to:
+  /// **'Media de {kcal} kcal/zi e aproape de ținta de {target}. Continuă așa!'**
+  String nInsOnTargetBody(Object kcal, Object target);
+
+  /// No description provided for @nInsProteinTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Prea puține proteine'**
+  String get nInsProteinTitle;
+
+  /// No description provided for @nInsProteinBody.
+  ///
+  /// In ro, this message translates to:
+  /// **'Media e {protein} g/zi, ținta {target} g. Proteinele țin de foame și păstrează mușchii. Idei: {foods}.'**
+  String nInsProteinBody(Object protein, Object target, Object foods);
+
+  /// No description provided for @nInsSweetsTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Multe dulciuri'**
+  String get nInsSweetsTitle;
+
+  /// No description provided for @nInsSweetsBody.
+  ///
+  /// In ro, this message translates to:
+  /// **'Dulciurile și băuturile dulci dau {share} din calorii. Încearcă fructe sau iaurt în loc.'**
+  String nInsSweetsBody(Object share);
+
+  /// No description provided for @nInsAlcoholTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Calorii din alcool'**
+  String get nInsAlcoholTitle;
+
+  /// No description provided for @nInsAlcoholBody.
+  ///
+  /// In ro, this message translates to:
+  /// **'Alcoolul dă {share} din calorii și stimulează apetitul.'**
+  String nInsAlcoholBody(Object share);
+
+  /// No description provided for @nInsSnacksTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Multe gustări'**
+  String get nInsSnacksTitle;
+
+  /// No description provided for @nInsSnacksBody.
+  ///
+  /// In ro, this message translates to:
+  /// **'Gustările dau {share} din calorii. Mesele principale mai sățioase reduc ronțăitul.'**
+  String nInsSnacksBody(Object share);
+
+  /// No description provided for @nInsProduceTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Mai multe legume și fructe'**
+  String get nInsProduceTitle;
+
+  /// No description provided for @nInsProduceBody.
+  ///
+  /// In ro, this message translates to:
+  /// **'Media e {grams} g/zi; recomandarea e de cel puțin 400 g. Au puține calorii și sățiază.'**
+  String nInsProduceBody(Object grams);
+
+  /// No description provided for @nInsPlateauTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Greutatea stagnează'**
+  String get nInsPlateauTitle;
+
+  /// No description provided for @nInsPlateauBody.
+  ///
+  /// In ro, this message translates to:
+  /// **'Media pe 7 zile n-a scăzut în ultimele 2 săptămâni. Verifică porțiile (cântărește-le) și notează și băuturile.'**
+  String get nInsPlateauBody;
+
+  /// No description provided for @mealPlanTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Plan de mese de la Claude'**
+  String get mealPlanTitle;
+
+  /// No description provided for @mealPlanHelp.
+  ///
+  /// In ro, this message translates to:
+  /// **'Trimite ținta, mediile pe 7 zile, alimentele frecvente și bugetul pentru produse și primești un plan pe 3 zile cu listă de cumpărături. Vezi exact ce se trimite înainte.'**
+  String get mealPlanHelp;
+
+  /// No description provided for @mealPlanNoKey.
+  ///
+  /// In ro, this message translates to:
+  /// **'Adaugă o cheie API Anthropic în Finanțe → Setări → Sfaturi AI ca să primești un plan de mese.'**
+  String get mealPlanNoKey;
+
+  /// No description provided for @mealPlanAsk.
+  ///
+  /// In ro, this message translates to:
+  /// **'Cere un plan de mese'**
+  String get mealPlanAsk;
+
+  /// No description provided for @mealPlanSendTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Se trimit aceste date'**
+  String get mealPlanSendTitle;
+
+  /// No description provided for @mealPlanSendBody.
+  ///
+  /// In ro, this message translates to:
+  /// **'Doar agregate, fără nume, contacte sau date bancare:'**
+  String get mealPlanSendBody;
+
+  /// No description provided for @send.
+  ///
+  /// In ro, this message translates to:
+  /// **'Trimite'**
+  String get send;
+
+  /// No description provided for @hubLeftFromIncome.
+  ///
+  /// In ro, this message translates to:
+  /// **'Rămas din venit: {amount}'**
+  String hubLeftFromIncome(Object amount);
 }
 
 class _AppLocalizationsDelegate

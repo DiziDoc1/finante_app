@@ -1131,4 +1131,416 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get updateWrongSigner =>
       'Actualizarea nu e semnată de același autor ca aplicația instalată, așa că nu a fost instalată.';
+
+  @override
+  String get moduleFinance => 'Finanțe';
+
+  @override
+  String get moduleNutrition => 'Alimentație';
+
+  @override
+  String get navHome => 'Acasă';
+
+  @override
+  String get navToday => 'Azi';
+
+  @override
+  String get navHistory => 'Istoric';
+
+  @override
+  String get navWeight => 'Greutate';
+
+  @override
+  String get navProfile => 'Profil';
+
+  @override
+  String get hubFinanceEmpty => 'Importă un extras ca să vezi cheltuielile';
+
+  @override
+  String hubSpentThisMonth(Object amount) {
+    return 'Cheltuit luna aceasta: $amount';
+  }
+
+  @override
+  String get hubNutritionEmpty => 'Calorii, greutate și sfaturi de alimentație';
+
+  @override
+  String hubKcalToday(Object kcal) {
+    return 'Azi: $kcal kcal';
+  }
+
+  @override
+  String hubKcalOfTarget(Object kcal, Object target) {
+    return 'Azi: $kcal din $target kcal';
+  }
+
+  @override
+  String hubWeight(Object weight) {
+    return 'Greutate: $weight';
+  }
+
+  @override
+  String get today => 'Azi';
+
+  @override
+  String get yesterday => 'Ieri';
+
+  @override
+  String get mealBreakfast => 'Mic dejun';
+
+  @override
+  String get mealLunch => 'Prânz';
+
+  @override
+  String get mealDinner => 'Cină';
+
+  @override
+  String get mealSnack => 'Gustări';
+
+  @override
+  String get mealEmpty => 'Nimic notat încă';
+
+  @override
+  String kcalLeft(Object kcal) {
+    return 'Mai poți mânca $kcal kcal';
+  }
+
+  @override
+  String kcalOver(Object kcal) {
+    return 'Ai depășit ținta cu $kcal kcal';
+  }
+
+  @override
+  String kcalEaten(Object kcal) {
+    return 'Ai mâncat $kcal kcal';
+  }
+
+  @override
+  String get proteinLabel => 'Proteine';
+
+  @override
+  String get fatLabel => 'Grăsimi';
+
+  @override
+  String get carbsLabel => 'Carbohidrați';
+
+  @override
+  String get kcalLabel => 'Calorii';
+
+  @override
+  String macrosLine(Object p, Object f, Object c) {
+    return 'Proteine $p g · Grăsimi $f g · Carbohidrați $c g';
+  }
+
+  @override
+  String get profileNeededTitle => 'Completează profilul';
+
+  @override
+  String get profileNeededBody =>
+      'Înălțimea, vârsta și greutatea sunt necesare pentru ținta zilnică de calorii.';
+
+  @override
+  String addFoodTo(Object meal) {
+    return 'Adaugă la $meal';
+  }
+
+  @override
+  String get newFood => 'Aliment nou';
+
+  @override
+  String get searchFoodHint => 'Caută: ou, mămăligă, pâine…';
+
+  @override
+  String foodNotFoundAdd(Object query) {
+    return 'Nu am găsit „$query”. Adaugă-l';
+  }
+
+  @override
+  String kcalPer100(Object kcal) {
+    return '$kcal kcal/100 g';
+  }
+
+  @override
+  String get myFood => 'al meu';
+
+  @override
+  String get quantityUnits => 'Bucăți / porții';
+
+  @override
+  String get quantityGrams => 'Grame';
+
+  @override
+  String get foodName => 'Denumire';
+
+  @override
+  String get valuesPer100Hint => 'Valorile la 100 g, de pe etichetă.';
+
+  @override
+  String get portionName => 'Porție (opțional)';
+
+  @override
+  String get portionNameHint => 'ex. buc.';
+
+  @override
+  String get portionGrams => 'Grame/porție';
+
+  @override
+  String get profileTitle => 'Datele mele';
+
+  @override
+  String get sexMale => 'Bărbat';
+
+  @override
+  String get sexFemale => 'Femeie';
+
+  @override
+  String get birthYear => 'Anul nașterii';
+
+  @override
+  String get heightLabel => 'Înălțime';
+
+  @override
+  String get currentWeight => 'Greutatea actuală';
+
+  @override
+  String get targetWeight => 'Greutatea dorită';
+
+  @override
+  String get activityLabel => 'Activitate fizică';
+
+  @override
+  String get activitySedentary => 'Sedentar (birou, puțină mișcare)';
+
+  @override
+  String get activityLight => 'Ușoară (sport 1–3 ori/săpt.)';
+
+  @override
+  String get activityModerate => 'Moderată (sport 3–5 ori/săpt.)';
+
+  @override
+  String get activityHigh => 'Ridicată (sport zilnic / muncă fizică)';
+
+  @override
+  String get paceLabel => 'Ritm de slăbire pe săptămână';
+
+  @override
+  String get paceKeep => 'Menținere';
+
+  @override
+  String get profileSaved => 'Profil salvat';
+
+  @override
+  String get dailyTarget => 'Ținta zilnică';
+
+  @override
+  String maintenanceLine(Object kcal, Object bmr) {
+    return 'Menținere: $kcal kcal · Metabolism bazal: $bmr kcal';
+  }
+
+  @override
+  String bmiLine(Object bmi) {
+    return 'IMC: $bmi';
+  }
+
+  @override
+  String get underweightWarning =>
+      'IMC-ul e sub 18,5: nu se recomandă deficit caloric. Discută cu un medic.';
+
+  @override
+  String get targetClamped =>
+      'Ținta a fost ridicată la minimul sigur de calorii; slăbirea va fi mai lentă.';
+
+  @override
+  String get myFoods => 'Alimentele mele';
+
+  @override
+  String get myFoodsEmpty => 'Alimentele adăugate de tine apar aici.';
+
+  @override
+  String get nutritionDisclaimer =>
+      'Calculele și sfaturile sunt orientative, nu sfat medical. Valorile alimentelor sunt aproximative.';
+
+  @override
+  String get addWeight => 'Adaugă greutate';
+
+  @override
+  String get noWeightsTitle => 'Nicio greutate notată';
+
+  @override
+  String get noWeightsBody =>
+      'Cântărește-te dimineața, înainte de micul dejun, pentru valori comparabile.';
+
+  @override
+  String weightTrendLine(Object weight) {
+    return 'Media pe 7 zile: $weight';
+  }
+
+  @override
+  String weightLossRate(Object kg) {
+    return 'Scazi cu $kg kg pe săptămână';
+  }
+
+  @override
+  String weightGainRate(Object kg) {
+    return 'Crești cu $kg kg pe săptămână';
+  }
+
+  @override
+  String targetWeightLine(Object weight) {
+    return 'Ținta: $weight';
+  }
+
+  @override
+  String targetEta(Object weight, Object date) {
+    return 'Ținta $weight: estimat pe $date';
+  }
+
+  @override
+  String get weightChart => 'Evoluție';
+
+  @override
+  String get weightHistory => 'Măsurători';
+
+  @override
+  String lastNDays(Object n) {
+    return 'Ultimele $n zile';
+  }
+
+  @override
+  String get kcalPerDay => 'Calorii pe zi';
+
+  @override
+  String get periodAverages => 'Media zilelor notate';
+
+  @override
+  String get noFoodLogged => 'Nicio masă notată în această perioadă.';
+
+  @override
+  String avgKcalLine(Object kcal, Object target) {
+    return 'Media: $kcal kcal (ținta $target)';
+  }
+
+  @override
+  String daysLogged(Object n, Object total) {
+    return 'Zile notate: $n din $total';
+  }
+
+  @override
+  String get nutritionInsightsIntro =>
+      'Sfaturi pe baza ultimelor 7 zile notate (fără ziua de azi).';
+
+  @override
+  String get nInsProfileTitle => 'Completează profilul';
+
+  @override
+  String get nInsProfileBody =>
+      'Fără profil și greutate nu pot calcula ținta zilnică de calorii.';
+
+  @override
+  String get nInsLogMoreTitle => 'Notează mai des';
+
+  @override
+  String nInsLogMoreBody(Object days) {
+    return 'Ai notat mesele în $days din ultimele 7 zile. Sfaturile devin precise de la 3–4 zile notate complet.';
+  }
+
+  @override
+  String get nInsTooLowTitle => 'Mănânci prea puțin';
+
+  @override
+  String nInsTooLowBody(Object kcal, Object min) {
+    return 'Media e $kcal kcal/zi, sub minimul sigur de $min kcal. Deficitul prea mare încetinește metabolismul și pierzi masă musculară.';
+  }
+
+  @override
+  String get nInsOverTitle => 'Peste țintă';
+
+  @override
+  String nInsOverBody(Object kcal, Object target, Object grams) {
+    return 'Media e $kcal kcal/zi, ținta $target. Surplusul înseamnă cam $grams g în plus pe săptămână.';
+  }
+
+  @override
+  String get nInsOnTargetTitle => 'În țintă';
+
+  @override
+  String nInsOnTargetBody(Object kcal, Object target) {
+    return 'Media de $kcal kcal/zi e aproape de ținta de $target. Continuă așa!';
+  }
+
+  @override
+  String get nInsProteinTitle => 'Prea puține proteine';
+
+  @override
+  String nInsProteinBody(Object protein, Object target, Object foods) {
+    return 'Media e $protein g/zi, ținta $target g. Proteinele țin de foame și păstrează mușchii. Idei: $foods.';
+  }
+
+  @override
+  String get nInsSweetsTitle => 'Multe dulciuri';
+
+  @override
+  String nInsSweetsBody(Object share) {
+    return 'Dulciurile și băuturile dulci dau $share din calorii. Încearcă fructe sau iaurt în loc.';
+  }
+
+  @override
+  String get nInsAlcoholTitle => 'Calorii din alcool';
+
+  @override
+  String nInsAlcoholBody(Object share) {
+    return 'Alcoolul dă $share din calorii și stimulează apetitul.';
+  }
+
+  @override
+  String get nInsSnacksTitle => 'Multe gustări';
+
+  @override
+  String nInsSnacksBody(Object share) {
+    return 'Gustările dau $share din calorii. Mesele principale mai sățioase reduc ronțăitul.';
+  }
+
+  @override
+  String get nInsProduceTitle => 'Mai multe legume și fructe';
+
+  @override
+  String nInsProduceBody(Object grams) {
+    return 'Media e $grams g/zi; recomandarea e de cel puțin 400 g. Au puține calorii și sățiază.';
+  }
+
+  @override
+  String get nInsPlateauTitle => 'Greutatea stagnează';
+
+  @override
+  String get nInsPlateauBody =>
+      'Media pe 7 zile n-a scăzut în ultimele 2 săptămâni. Verifică porțiile (cântărește-le) și notează și băuturile.';
+
+  @override
+  String get mealPlanTitle => 'Plan de mese de la Claude';
+
+  @override
+  String get mealPlanHelp =>
+      'Trimite ținta, mediile pe 7 zile, alimentele frecvente și bugetul pentru produse și primești un plan pe 3 zile cu listă de cumpărături. Vezi exact ce se trimite înainte.';
+
+  @override
+  String get mealPlanNoKey =>
+      'Adaugă o cheie API Anthropic în Finanțe → Setări → Sfaturi AI ca să primești un plan de mese.';
+
+  @override
+  String get mealPlanAsk => 'Cere un plan de mese';
+
+  @override
+  String get mealPlanSendTitle => 'Se trimit aceste date';
+
+  @override
+  String get mealPlanSendBody =>
+      'Doar agregate, fără nume, contacte sau date bancare:';
+
+  @override
+  String get send => 'Trimite';
+
+  @override
+  String hubLeftFromIncome(Object amount) {
+    return 'Rămas din venit: $amount';
+  }
 }

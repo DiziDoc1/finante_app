@@ -52,6 +52,11 @@ void main() {
       );
       await settle();
 
+      // Panoul central → Finanțe
+      expect(find.text('Alimentație'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.account_balance_wallet));
+      await settle();
+
       // Panou
       expect(find.text('Cheltuieli pe categorii'), findsOneWidget);
       expect(find.text('Top comercianți'), findsOneWidget);
@@ -71,6 +76,23 @@ void main() {
       await tester.tap(find.text('Sfaturi').first);
       await settle();
       expect(find.textContaining('Potențial de economisire'), findsOneWidget);
+
+      // Înapoi: Sfaturi → Panou → panoul central
+      await tester.binding.handlePopRoute();
+      await settle();
+      expect(find.text('Cheltuieli pe categorii'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await settle();
+      expect(find.text('Alimentație'), findsOneWidget);
+
+      // Alimentație: fila Azi cere profilul
+      await tester.tap(find.byIcon(Icons.restaurant));
+      await settle();
+      expect(find.text('Mic dejun'), findsOneWidget);
+      expect(find.text('Completează profilul'), findsWidgets);
+      await tester.binding.handlePopRoute();
+      await settle();
+      expect(find.text('Alimentație'), findsOneWidget);
 
       // Demontăm interfața; streamurile drift se închid singure.
       await tester.pumpWidget(const SizedBox());

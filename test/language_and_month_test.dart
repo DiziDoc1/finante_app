@@ -76,6 +76,8 @@ void main() {
       await tester.pumpWidget(
           UncontrolledProviderScope(container: container, child: const FinanteApp()));
       await settle();
+      await tester.tap(find.byIcon(Icons.account_balance_wallet));
+      await settle();
 
       // Decembrie e gol: Panoul oferă trecerea la ultima lună cu date.
       expect(find.text('Nicio tranzacție în această lună'), findsOneWidget);

@@ -26,6 +26,7 @@ class DashboardScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const HomeButton(),
         title: Text(tr.navDashboard),
         actions: const [MonthSelector(), SizedBox(width: 8)],
       ),
