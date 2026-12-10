@@ -1,0 +1,64 @@
+# Finanțe — analiza cheltuielilor (Windows + Android)
+
+Aplicație Flutter. **PC-ul (Windows) ține baza de date principală** și rulează un server
+de sincronizare. **Telefonul (Android)** citește notificările de plată (Google Wallet, maib)
+și le trimite pe PC prin Wi-Fi-ul de acasă.
+
+## Ce face
+- Importă extrase **maib PDF** (mai multe luni deodată, fără dubluri).
+- Citește notificările de plată pe Android. La importul extrasului, plățile din notificări
+  sunt potrivite automat cu rândurile din extras.
+- Categorii: Sport, Automobil (Combustibil, Piese/Accesorii, Service), Produse,
+  Divertisment, Facturi, Altele. Le poți edita, iar regulile învață din corecturile tale
+  („Ține minte pentru acest comerciant”).
+- Ecrane: panou (grafic plăcintă, top comercianți), statistici pe luni, bugete.
+- Sfaturi de economisire (reguli locale) și, opțional, un plan făcut de Claude AI
+  (se trimit doar totaluri, nu tranzacții sau IBAN).
+
+## Pornire
+Cerințe: Flutter 3.50+, Visual Studio 2022 cu „Desktop development with C++” (pentru Windows),
+Android SDK (pentru telefon).
+
+```
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+flutter run -d windows
+```
+
+Pe telefon (conectat prin USB, cu „Depanare USB” activă):
+```
+flutter run --release
+```
+sau `flutter build apk --release` și instalezi `build/app/outputs/flutter-apk/app-release.apk`.
+
+## Primii pași
+1. **PC:** pornește aplicația. La prima pornire Windows Firewall întreabă: bifează **Rețele private**.
+2. **PC → Setări → Importă extras maib (PDF)**. Extrasul îl descarci din aplicația maib.
+3. **Telefon → Setări → Sincronizare → Scanează codul QR** afișat pe PC (Setări → Arată codul QR).
+4. **Telefon → Setări → Notificări → Acordă acces**. Fă o plată de test și verifică în
+   „Ultimele notificări” că a fost recunoscută. Dacă un format nu e recunoscut, pornește
+   „Mod diagnostic” și trimite-mi textul notificării.
+5. Opțional: **Setări → Sfaturi AI → Adaugă cheie** (cheie API de pe console.anthropic.com).
+
+Baza de date: `%APPDATA%\md.finante\finante_app\finante.sqlite` (calea exactă apare în Setări).
+
+## Structură (pe funcții, ușor de extins)
+```
+lib/core/db/            drift: tabele, migrări, sincronizare LWW
+lib/core/sync/          server (PC, port 8787) și client (telefon)
+lib/features/import/    parser extras maib PDF, parser notificări, import
+lib/features/categories reguli, categorizator, ecrane
+lib/features/stats/     panou, statistici
+lib/features/insights/  motor de sfaturi, consilier AI
+lib/features/settings/  setări
+android/.../BankNotificationListener.kt   ascultătorul de notificări
+```
+O funcție nouă = un folder nou în `lib/features/`, plus un tab în `lib/app.dart`.
+Tabelele noi se adaugă în `tables.dart` (cu `SyncColumns`), cu `schemaVersion` mărit
+și o migrare în `database.dart`.
+
+## Teste
+```
+flutter test
+```
+Testele folosesc un extras PDF **sintetic** (`test/helpers/fake_maib_pdf.dart`), fără date reale.

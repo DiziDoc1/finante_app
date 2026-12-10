@@ -1,0 +1,327 @@
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/db/database.dart';
+import '../../core/format.dart';
+import '../../core/providers.dart';
+import '../../ui/common.dart';
+import '../import/import_actions.dart';
+import '../transactions/transactions_screen.dart';
+import 'stats_service.dart';
+
+class DashboardScreen extends ConsumerWidget {
+  /// Navigare către alt tab (indexul din meniul principal).
+  final ValueChanged<int> onNavigate;
+  const DashboardScreen({super.key, required this.onNavigate});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final txns = ref.watch(transactionsProvider);
+    final stats = ref.watch(statsServiceProvider);
+    final month = ref.watch(selectedMonthProvider);
+    final sync = ref.watch(syncStatusProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Panou'),
+        actions: const [MonthSelector(), SizedBox(width: 8)],
+      ),
+      body: txns.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('Eroare: $e')),
+        data: (all) {
+          if (stats == null) return const Center(child: CircularProgressIndicator());
+          if (all.isEmpty) {
+            return EmptyState(
+              icon: Icons.account_balance_wallet,
+              title: 'Bun venit!',
+              message: 'Începe prin a importa extrasul de cont PDF din aplicația '
+                  'maib. Aplicația va împărți automat cheltuielile pe categorii.',
+              action: FilledButton.icon(
+                onPressed: () => pickAndImportStatement(context, ref),
+                icon: const Icon(Icons.upload_file),
+                label: const Text('Importă extras PDF'),
+              ),
+            );
+          }
+          final cur = stats.summarize(all, month);
+          final prev = stats.summarize(all, prevMonth(month));
+          final now = DateTime.now();
+          final showReportBanner = now.day <= 7 &&
+              month.year == now.year &&
+              month.month == now.month &&
+              prev.expenseCount > 0;
+
+          return ListView(
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              if (!isDesktop && sync.message != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                  child: Row(children: [
+                    Icon(sync.error ? Icons.sync_problem : Icons.sync,
+                        size: 16,
+                        color: sync.error ? Theme.of(context).colorScheme.error : null),
+                    const SizedBox(width: 6),
+                    Expanded(
+                        child: Text(sync.message!,
+                            style: Theme.of(context).textTheme.bodySmall,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis)),
+                  ]),
+                ),
+              if (showReportBanner)
+                Card(
+                  margin: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  child: ListTile(
+                    leading: const Icon(Icons.lightbulb),
+                    title: Text('Raportul pentru ${monthName(prevMonth(month))} e gata'),
+                    subtitle: const Text('Vezi unde ai cheltuit și cum poți economisi.'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      ref.read(selectedMonthProvider.notifier).previous();
+                      onNavigate(3);
+                    },
+                  ),
+                ),
+              _SummaryRow(
+                cur: cur,
+                // Luna în curs se compară cu aceleași zile din luna trecută.
+                prev: month.year == now.year && month.month == now.month
+                    ? stats.summarize(all, prevMonth(month), untilDay: now.day)
+                    : prev,
+                partial: month.year == now.year && month.month == now.month,
+              ),
+              SectionCard(
+                title: 'Cheltuieli pe categorii',
+                child: cur.spent <= 0
+                    ? const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text('Nicio cheltuială în această lună.',
+                            textAlign: TextAlign.center))
+                    : _CategoryBreakdown(
+                        summary: cur,
+                        stats: stats,
+                        onCategoryTap: (id) {
+                          ref.read(txnCategoryFilterProvider.notifier).set(id);
+                          onNavigate(1);
+                        },
+                      ),
+              ),
+              if (cur.merchants.isNotEmpty)
+                SectionCard(
+                  title: 'Top comercianți',
+                  child: Column(children: [
+                    for (final m in cur.merchants.take(7))
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: CategoryAvatar(stats.categories[m.categoryId], size: 32),
+                        title: Text(m.merchant),
+                        subtitle: Text('${m.count} ${m.count == 1 ? 'plată' : 'plăți'}'
+                            ' · medie ${money(m.average)}'),
+                        trailing: Text(money(m.amount),
+                            style: const TextStyle(fontWeight: FontWeight.w600)),
+                      ),
+                  ]),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SummaryRow extends StatelessWidget {
+  final MonthSummary cur;
+  final MonthSummary prev;
+  final bool partial;
+  const _SummaryRow({required this.cur, required this.prev, this.partial = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final diff = prev.spent > 0 ? (cur.spent - prev.spent) / prev.spent * 100 : null;
+    final scheme = Theme.of(context).colorScheme;
+    Widget tile(String label, String value, {String? sub, Color? subColor, IconData? icon}) =>
+        Expanded(
+          child: Card(
+            margin: const EdgeInsets.all(6),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  if (icon != null) Icon(icon, size: 16, color: scheme.primary),
+                  if (icon != null) const SizedBox(width: 6),
+                  Text(label, style: Theme.of(context).textTheme.labelMedium),
+                ]),
+                const SizedBox(height: 6),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(value,
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700)),
+                ),
+                if (sub != null)
+                  Text(sub,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: subColor)),
+              ]),
+            ),
+          ),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Row(children: [
+        tile(
+          'Cheltuieli',
+          money(cur.spent, short: true),
+          icon: Icons.shopping_bag,
+          sub: diff == null
+              ? '${cur.expenseCount} plăți'
+              : '${diff >= 0 ? '▲' : '▼'} ${diff.abs().toStringAsFixed(0)}% față de '
+                  '${partial ? '1–${DateTime.now().day} ' : ''}${monthShort(prev.month)}',
+          subColor: diff == null ? null : (diff > 0 ? scheme.error : Colors.green.shade600),
+        ),
+        tile('Venituri', money(cur.income, short: true),
+            icon: Icons.trending_up, sub: 'cashback, salariu…'),
+        tile('Transferuri', money(cur.transfersIn - cur.transfersOut, short: true),
+            icon: Icons.swap_horiz,
+            sub: '+${money(cur.transfersIn, short: true)} / '
+                '-${money(cur.transfersOut, short: true)}'),
+      ]),
+    );
+  }
+}
+
+class _CategoryBreakdown extends StatefulWidget {
+  final MonthSummary summary;
+  final StatsService stats;
+  final ValueChanged<String> onCategoryTap;
+  const _CategoryBreakdown(
+      {required this.summary, required this.stats, required this.onCategoryTap});
+
+  @override
+  State<_CategoryBreakdown> createState() => _CategoryBreakdownState();
+}
+
+class _CategoryBreakdownState extends State<_CategoryBreakdown> {
+  String? _expanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.summary;
+    final cats = widget.stats.categories;
+    final roots = s.byRoot.entries.where((e) => e.value > 0).toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    final chart = SizedBox(
+      height: 200,
+      child: PieChart(PieChartData(
+        sectionsSpace: 2,
+        centerSpaceRadius: 50,
+        sections: [
+          for (final e in roots)
+            PieChartSectionData(
+              value: e.value,
+              color: Color(cats[e.key]?.color ?? 0xFF9E9E9E),
+              radius: _expanded == e.key ? 52 : 44,
+              title: e.value / s.spent >= 0.07
+                  ? '${(e.value / s.spent * 100).toStringAsFixed(0)}%'
+                  : '',
+              titleStyle: const TextStyle(
+                  color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+            ),
+        ],
+      )),
+    );
+
+    final legend = Column(children: [
+      for (final e in roots) ...[
+        _legendRow(context, cats[e.key], e.value, s.spent, isRoot: true),
+        if (_expanded == e.key)
+          for (final sub in (s.byCategory.entries
+                  .where((x) => cats[x.key]?.parentId == e.key || (x.key == e.key))
+                  .toList()
+                ..sort((a, b) => b.value.compareTo(a.value))))
+            _legendRow(context, cats[sub.key], sub.value, e.value, isRoot: false),
+      ]
+    ]);
+
+    return LayoutBuilder(builder: (context, c) {
+      if (c.maxWidth > 700) {
+        return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(width: 260, child: chart),
+          const SizedBox(width: 24),
+          Expanded(child: legend),
+        ]);
+      }
+      return Column(children: [chart, const SizedBox(height: 12), legend]);
+    });
+  }
+
+  Widget _legendRow(BuildContext context, Category? c, double value, double total,
+      {required bool isRoot}) {
+    final hasChildren =
+        isRoot && widget.stats.categories.values.any((x) => x.parentId == c?.id);
+    final pct = total > 0 ? value / total : 0.0;
+    return InkWell(
+      onTap: () {
+        if (hasChildren) {
+          setState(() => _expanded = _expanded == c?.id ? null : c?.id);
+        } else if (c != null) {
+          widget.onCategoryTap(c.id);
+        }
+      },
+      onLongPress: c == null ? null : () => widget.onCategoryTap(c.id),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(isRoot ? 0 : 28, 6, 0, 6),
+        child: Row(children: [
+          CategoryAvatar(c, size: isRoot ? 32 : 26),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(
+                  child: Text(c?.name ?? 'Altele',
+                      style: TextStyle(fontWeight: isRoot ? FontWeight.w600 : null)),
+                ),
+                Text(money(value), style: const TextStyle(fontWeight: FontWeight.w600)),
+              ]),
+              const SizedBox(height: 4),
+              Row(children: [
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: pct.clamp(0, 1).toDouble(),
+                      minHeight: 6,
+                      color: Color(c?.color ?? 0xFF9E9E9E),
+                      backgroundColor: Color(c?.color ?? 0xFF9E9E9E).withValues(alpha: 0.15),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 40,
+                  child: Text('${(pct * 100).toStringAsFixed(0)}%',
+                      textAlign: TextAlign.end,
+                      style: Theme.of(context).textTheme.bodySmall),
+                ),
+              ]),
+            ]),
+          ),
+          if (hasChildren)
+            Icon(_expanded == c?.id ? Icons.expand_less : Icons.expand_more, size: 20)
+          else
+            const SizedBox(width: 20),
+        ]),
+      ),
+    );
+  }
+}

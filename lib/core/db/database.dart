@@ -1,0 +1,579 @@
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../features/categories/categorizer.dart';
+import '../../features/categories/defaults.dart';
+import 'tables.dart';
+
+part 'database.g.dart';
+
+const _uuid = Uuid();
+String newId() => _uuid.v4();
+
+@DriftDatabase(tables: [
+  Categories,
+  Transactions,
+  CategoryRules,
+  Budgets,
+  RawNotifications,
+  KeyValues,
+])
+class AppDatabase extends _$AppDatabase {
+  /// true pe PC (sursa de adevăr), false pe telefon.
+  final bool isServer;
+
+  AppDatabase(super.e, {required this.isServer});
+
+  /// Deschide baza de date în folderul de date al aplicației
+  /// (Windows: %APPDATA%\md.finante\finante_app\finante.sqlite).
+  factory AppDatabase.open({required bool isServer}) => AppDatabase(
+        driftDatabase(
+          name: 'finante',
+          native: const DriftNativeOptions(
+            databaseDirectory: getApplicationSupportDirectory,
+          ),
+        ),
+        isServer: isServer,
+      );
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) async {
+          await m.createAll();
+          await seedDefaults();
+        },
+        // Pentru versiuni viitoare: if (from < 2) { await m.addColumn(...); }
+        onUpgrade: (m, from, to) async {},
+      );
+
+  Future<void> seedDefaults() async {
+    await batch((b) {
+      b.insertAll(
+        categories,
+        [
+          for (final c in defaultCategories)
+            CategoriesCompanion.insert(
+              id: c.id,
+              name: c.name,
+              parentId: Value(c.parentId),
+              kind: Value(c.kind),
+              color: Value(c.color),
+              icon: Value(c.icon),
+              sortOrder: Value(c.sortOrder),
+              updatedAt: 0,
+            ),
+        ],
+        mode: InsertMode.insertOrIgnore,
+      );
+      b.insertAll(
+        categoryRules,
+        [
+          for (final r in defaultRules)
+            CategoryRulesCompanion.insert(
+              id: r.id,
+              pattern: r.pattern,
+              isRegex: Value(r.isRegex),
+              categoryId: r.categoryId,
+              priority: Value(r.priority),
+              updatedAt: 0,
+            ),
+        ],
+        mode: InsertMode.insertOrIgnore,
+      );
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Ștampile de sincronizare
+  // ---------------------------------------------------------------------------
+
+  int _lastStamp = 0;
+
+  /// Ștampilă strict crescătoare (ms), folosită pe PC.
+  int nextStamp() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    _lastStamp = now > _lastStamp ? now : _lastStamp + 1;
+    return _lastStamp;
+  }
+
+  Future<void> initStamp() async {
+    final q = await customSelect(
+      'SELECT MAX(m) AS m FROM ('
+      'SELECT MAX(server_updated_at) AS m FROM transactions UNION ALL '
+      'SELECT MAX(server_updated_at) FROM categories UNION ALL '
+      'SELECT MAX(server_updated_at) FROM category_rules UNION ALL '
+      'SELECT MAX(server_updated_at) FROM budgets)',
+    ).getSingleOrNull();
+    _lastStamp = q?.data['m'] as int? ?? 0;
+  }
+
+  /// Valori pentru coloanele de sincronizare la o modificare locală.
+  ({int updatedAt, Value<int> serverUpdatedAt, bool dirty}) _touch() => (
+        updatedAt: DateTime.now().millisecondsSinceEpoch,
+        serverUpdatedAt: isServer ? Value(nextStamp()) : const Value.absent(),
+        dirty: !isServer,
+      );
+
+  // ---------------------------------------------------------------------------
+  // Categorii
+  // ---------------------------------------------------------------------------
+
+  Stream<List<Category>> watchCategories() => (select(categories)
+        ..where((c) => c.deleted.equals(false))
+        ..orderBy([(c) => OrderingTerm(expression: c.sortOrder)]))
+      .watch();
+
+  Future<List<Category>> allCategories() => (select(categories)
+        ..where((c) => c.deleted.equals(false))
+        ..orderBy([(c) => OrderingTerm(expression: c.sortOrder)]))
+      .get();
+
+  Future<void> saveCategory(CategoriesCompanion c) {
+    final t = _touch();
+    return into(categories).insertOnConflictUpdate(c.copyWith(
+      updatedAt: Value(t.updatedAt),
+      serverUpdatedAt: t.serverUpdatedAt,
+      dirty: Value(t.dirty),
+    ));
+  }
+
+  /// Șterge o categorie: tranzacțiile și regulile ei trec la categoria
+  /// părinte (sau la „Altele”).
+  Future<void> deleteCategory(Category c) => transaction(() async {
+        final fallback = c.parentId ?? Cat.other;
+        final children = await (select(categories)
+              ..where((x) => x.parentId.equals(c.id)))
+            .get();
+        for (final ch in children) {
+          await deleteCategory(ch);
+        }
+        final txns = await (select(transactions)
+              ..where((t) => t.categoryId.equals(c.id)))
+            .get();
+        for (final t in txns) {
+          await saveTransaction(
+              t.toCompanion(false).copyWith(categoryId: Value(fallback)));
+        }
+        final rules = await (select(categoryRules)
+              ..where((r) => r.categoryId.equals(c.id)))
+            .get();
+        for (final r in rules) {
+          await saveRule(r.toCompanion(false).copyWith(deleted: const Value(true)));
+        }
+        await saveCategory(
+            c.toCompanion(false).copyWith(deleted: const Value(true)));
+      });
+
+  // ---------------------------------------------------------------------------
+  // Reguli
+  // ---------------------------------------------------------------------------
+
+  Stream<List<CategoryRule>> watchRules() => (select(categoryRules)
+        ..where((r) => r.deleted.equals(false))
+        ..orderBy([
+          (r) => OrderingTerm(expression: r.fromUser, mode: OrderingMode.desc),
+          (r) => OrderingTerm(expression: r.priority, mode: OrderingMode.desc),
+          (r) => OrderingTerm(expression: r.pattern),
+        ]))
+      .watch();
+
+  Future<List<CategoryRule>> allRules() =>
+      (select(categoryRules)..where((r) => r.deleted.equals(false))).get();
+
+  Future<void> saveRule(CategoryRulesCompanion r) {
+    final t = _touch();
+    return into(categoryRules).insertOnConflictUpdate(r.copyWith(
+      updatedAt: Value(t.updatedAt),
+      serverUpdatedAt: t.serverUpdatedAt,
+      dirty: Value(t.dirty),
+    ));
+  }
+
+  Future<Categorizer> categorizer() async {
+    final rules = await allRules();
+    return Categorizer([
+      for (final r in rules)
+        MatchRule(
+          pattern: r.pattern,
+          isRegex: r.isRegex,
+          categoryId: r.categoryId,
+          priority: r.priority,
+          fromUser: r.fromUser,
+        ),
+    ]);
+  }
+
+  /// Creează o regulă de utilizator „pattern → categorie” (sau o
+  /// actualizează dacă există deja una pentru același text).
+  Future<void> rememberMerchant(String pattern, String categoryId) async {
+    final existing = await (select(categoryRules)
+          ..where((r) =>
+              r.pattern.equals(pattern) &
+              r.fromUser.equals(true) &
+              r.deleted.equals(false)))
+        .getSingleOrNull();
+    await saveRule(CategoryRulesCompanion(
+      id: Value(existing?.id ?? newId()),
+      pattern: Value(pattern),
+      isRegex: const Value(false),
+      categoryId: Value(categoryId),
+      priority: const Value(60),
+      fromUser: const Value(true),
+      deleted: const Value(false),
+    ));
+  }
+
+  /// Re-aplică regulile pe toate tranzacțiile necategorisite manual.
+  /// Întoarce numărul de tranzacții schimbate.
+  Future<int> recategorizeAll() async {
+    final cat = await categorizer();
+    final list = await (select(transactions)
+          ..where((t) =>
+              t.deleted.equals(false) & t.categoryLocked.equals(false)))
+        .get();
+    var changed = 0;
+    await transaction(() async {
+      for (final t in list) {
+        final c = cat.categorize(
+            description: t.description, merchant: t.merchant, amount: t.amount);
+        if (c != t.categoryId) {
+          changed++;
+          await saveTransaction(
+              t.toCompanion(false).copyWith(categoryId: Value(c)));
+        }
+      }
+    });
+    return changed;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tranzacții
+  // ---------------------------------------------------------------------------
+
+  Stream<List<Txn>> watchTransactions({DateTime? from, DateTime? to}) {
+    final q = select(transactions)..where((t) => t.deleted.equals(false));
+    if (from != null) q.where((t) => t.date.isBiggerOrEqualValue(from));
+    if (to != null) q.where((t) => t.date.isSmallerThanValue(to));
+    q.orderBy([
+      (t) => OrderingTerm(expression: t.date, mode: OrderingMode.desc),
+      (t) => OrderingTerm(expression: t.updatedAt, mode: OrderingMode.desc),
+    ]);
+    return q.watch();
+  }
+
+  Future<List<Txn>> transactionsBetween(DateTime from, DateTime to) =>
+      (select(transactions)
+            ..where((t) =>
+                t.deleted.equals(false) &
+                t.date.isBiggerOrEqualValue(from) &
+                t.date.isSmallerThanValue(to)))
+          .get();
+
+  Future<DateTime?> firstTransactionDate() async {
+    final row = await (selectOnly(transactions)
+          ..addColumns([transactions.date.min()])
+          ..where(transactions.deleted.equals(false)))
+        .getSingleOrNull();
+    return row?.read(transactions.date.min());
+  }
+
+  Future<void> saveTransaction(TransactionsCompanion c) {
+    final t = _touch();
+    return into(transactions).insertOnConflictUpdate(c.copyWith(
+      updatedAt: Value(t.updatedAt),
+      serverUpdatedAt: t.serverUpdatedAt,
+      dirty: Value(t.dirty),
+    ));
+  }
+
+  Future<void> deleteTransaction(Txn t) => saveTransaction(
+      t.toCompanion(false).copyWith(deleted: const Value(true)));
+
+  Future<bool> hashExists(String hash) async {
+    final r = await (select(transactions)
+          ..where((t) => t.externalHash.equals(hash))
+          ..limit(1))
+        .getSingleOrNull();
+    return r != null;
+  }
+
+  /// Caută o tranzacție venită din notificare care corespunde unei linii din
+  /// extras: aceeași sumă și dată la ±3 zile.
+  Future<Txn?> findNotificationMatch(
+      DateTime date, double amount, double originalAmount) async {
+    final from = date.subtract(const Duration(days: 3));
+    final to = date.add(const Duration(days: 4));
+    final candidates = await (select(transactions)
+          ..where((t) =>
+              t.deleted.equals(false) &
+              t.source.equals('notification') &
+              t.date.isBiggerOrEqualValue(from) &
+              t.date.isSmallerThanValue(to)))
+        .get();
+    Txn? best;
+    var bestDiff = 1 << 30;
+    for (final c in candidates) {
+      final same = (c.amount - amount).abs() < 0.011 ||
+          (c.originalAmount != null &&
+              (c.originalAmount! - originalAmount).abs() < 0.011);
+      if (!same) continue;
+      final diff = c.date.difference(date).inMinutes.abs();
+      if (diff < bestDiff) {
+        best = c;
+        bestDiff = diff;
+      }
+    }
+    return best;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Bugete
+  // ---------------------------------------------------------------------------
+
+  Stream<List<Budget>> watchBudgets() =>
+      (select(budgets)..where((b) => b.deleted.equals(false))).watch();
+
+  Future<List<Budget>> allBudgets() =>
+      (select(budgets)..where((b) => b.deleted.equals(false))).get();
+
+  Future<void> saveBudget(String categoryId, double? limit) {
+    final t = _touch();
+    return into(budgets).insertOnConflictUpdate(BudgetsCompanion(
+      categoryId: Value(categoryId),
+      monthlyLimit: Value(limit ?? 0),
+      deleted: Value(limit == null || limit <= 0),
+      updatedAt: Value(t.updatedAt),
+      serverUpdatedAt: t.serverUpdatedAt,
+      dirty: Value(t.dirty),
+    ));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Notificări brute (jurnal)
+  // ---------------------------------------------------------------------------
+
+  Future<int> logNotification(RawNotificationsCompanion n) =>
+      into(rawNotifications).insert(n);
+
+  Future<bool> notificationSeen(String pkg, int postedAt, String body) async {
+    final r = await (select(rawNotifications)
+          ..where((n) =>
+              n.packageName.equals(pkg) &
+              n.postedAt.equals(postedAt) &
+              n.body.equals(body))
+          ..limit(1))
+        .getSingleOrNull();
+    return r != null;
+  }
+
+  Stream<List<RawNotification>> watchRecentNotifications() =>
+      (select(rawNotifications)
+            ..orderBy([
+              (n) => OrderingTerm(expression: n.postedAt, mode: OrderingMode.desc)
+            ])
+            ..limit(50))
+          .watch();
+
+  // ---------------------------------------------------------------------------
+  // Setări cheie/valoare
+  // ---------------------------------------------------------------------------
+
+  Future<String?> getValue(String key) async =>
+      (await (select(keyValues)..where((k) => k.key.equals(key)))
+              .getSingleOrNull())
+          ?.value;
+
+  Stream<String?> watchValue(String key) =>
+      (select(keyValues)..where((k) => k.key.equals(key)))
+          .watchSingleOrNull()
+          .map((r) => r?.value);
+
+  Future<void> setValue(String key, String? value) async {
+    if (value == null) {
+      await (delete(keyValues)..where((k) => k.key.equals(key))).go();
+    } else {
+      await into(keyValues)
+          .insertOnConflictUpdate(KeyValuesCompanion.insert(key: key, value: value));
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Sincronizare
+  // ---------------------------------------------------------------------------
+
+  /// Rândurile modificate pe telefon și netrimise încă.
+  Future<SyncBundle> dirtyRows() async => SyncBundle(
+        categories:
+            await (select(categories)..where((x) => x.dirty.equals(true))).get(),
+        rules: await (select(categoryRules)..where((x) => x.dirty.equals(true)))
+            .get(),
+        transactions:
+            await (select(transactions)..where((x) => x.dirty.equals(true)))
+                .get(),
+        budgets:
+            await (select(budgets)..where((x) => x.dirty.equals(true))).get(),
+      );
+
+  Future<void> markClean(SyncBundle b) => transaction(() async {
+        for (final r in b.categories) {
+          await (update(categories)
+                ..where((x) => x.id.equals(r.id) & x.updatedAt.equals(r.updatedAt)))
+              .write(const CategoriesCompanion(dirty: Value(false)));
+        }
+        for (final r in b.rules) {
+          await (update(categoryRules)
+                ..where((x) => x.id.equals(r.id) & x.updatedAt.equals(r.updatedAt)))
+              .write(const CategoryRulesCompanion(dirty: Value(false)));
+        }
+        for (final r in b.transactions) {
+          await (update(transactions)
+                ..where((x) => x.id.equals(r.id) & x.updatedAt.equals(r.updatedAt)))
+              .write(const TransactionsCompanion(dirty: Value(false)));
+        }
+        for (final r in b.budgets) {
+          await (update(budgets)
+                ..where((x) =>
+                    x.categoryId.equals(r.categoryId) &
+                    x.updatedAt.equals(r.updatedAt)))
+              .write(const BudgetsCompanion(dirty: Value(false)));
+        }
+      });
+
+  /// Pe PC: tot ce s-a schimbat după ștampila [since].
+  Future<SyncBundle> changedSince(int since) async => SyncBundle(
+        categories: await (select(categories)
+              ..where((x) => x.serverUpdatedAt.isBiggerThanValue(since)))
+            .get(),
+        rules: await (select(categoryRules)
+              ..where((x) => x.serverUpdatedAt.isBiggerThanValue(since)))
+            .get(),
+        transactions: await (select(transactions)
+              ..where((x) => x.serverUpdatedAt.isBiggerThanValue(since)))
+            .get(),
+        budgets: await (select(budgets)
+              ..where((x) => x.serverUpdatedAt.isBiggerThanValue(since)))
+            .get(),
+      );
+
+  /// Aplică rânduri venite de pe celălalt dispozitiv („last write wins”).
+  ///
+  /// Pe PC fiecare rând acceptat primește o ștampilă nouă. Pe telefon,
+  /// un rând modificat local și netrimis (dirty) nu e suprascris de o
+  /// versiune mai veche.
+  Future<int> applyRemote(SyncBundle b) => transaction(() async {
+        var applied = 0;
+        bool wins(int localUpdated, bool localDirty, int remoteUpdated) {
+          if (isServer) return remoteUpdated >= localUpdated;
+          return !localDirty || remoteUpdated >= localUpdated;
+        }
+
+        for (final r in b.categories) {
+          final l = await (select(categories)..where((x) => x.id.equals(r.id)))
+              .getSingleOrNull();
+          if (l != null && !wins(l.updatedAt, l.dirty, r.updatedAt)) continue;
+          await into(categories).insertOnConflictUpdate(r.copyWith(
+              dirty: false,
+              serverUpdatedAt: isServer ? nextStamp() : r.serverUpdatedAt));
+          applied++;
+        }
+        for (final r in b.rules) {
+          final l = await (select(categoryRules)..where((x) => x.id.equals(r.id)))
+              .getSingleOrNull();
+          if (l != null && !wins(l.updatedAt, l.dirty, r.updatedAt)) continue;
+          await into(categoryRules).insertOnConflictUpdate(r.copyWith(
+              dirty: false,
+              serverUpdatedAt: isServer ? nextStamp() : r.serverUpdatedAt));
+          applied++;
+        }
+        for (final r in b.transactions) {
+          final l = await (select(transactions)..where((x) => x.id.equals(r.id)))
+              .getSingleOrNull();
+          if (l != null && !wins(l.updatedAt, l.dirty, r.updatedAt)) continue;
+          await into(transactions).insertOnConflictUpdate(r.copyWith(
+              dirty: false,
+              serverUpdatedAt: isServer ? nextStamp() : r.serverUpdatedAt));
+          applied++;
+        }
+        for (final r in b.budgets) {
+          final l = await (select(budgets)
+                ..where((x) => x.categoryId.equals(r.categoryId)))
+              .getSingleOrNull();
+          if (l != null && !wins(l.updatedAt, l.dirty, r.updatedAt)) continue;
+          await into(budgets).insertOnConflictUpdate(r.copyWith(
+              dirty: false,
+              serverUpdatedAt: isServer ? nextStamp() : r.serverUpdatedAt));
+          applied++;
+        }
+        return applied;
+      });
+}
+
+/// Un pachet de rânduri pentru sincronizare.
+class SyncBundle {
+  final List<Category> categories;
+  final List<CategoryRule> rules;
+  final List<Txn> transactions;
+  final List<Budget> budgets;
+
+  const SyncBundle({
+    this.categories = const [],
+    this.rules = const [],
+    this.transactions = const [],
+    this.budgets = const [],
+  });
+
+  bool get isEmpty =>
+      categories.isEmpty && rules.isEmpty && transactions.isEmpty && budgets.isEmpty;
+
+  int get length =>
+      categories.length + rules.length + transactions.length + budgets.length;
+
+  /// Cea mai mare ștampilă de server din pachet.
+  int get maxServerStamp {
+    var m = 0;
+    for (final r in categories) {
+      if (r.serverUpdatedAt > m) m = r.serverUpdatedAt;
+    }
+    for (final r in rules) {
+      if (r.serverUpdatedAt > m) m = r.serverUpdatedAt;
+    }
+    for (final r in transactions) {
+      if (r.serverUpdatedAt > m) m = r.serverUpdatedAt;
+    }
+    for (final r in budgets) {
+      if (r.serverUpdatedAt > m) m = r.serverUpdatedAt;
+    }
+    return m;
+  }
+
+  Map<String, dynamic> toJson() => {
+        'categories': [for (final r in categories) r.toJson()],
+        'rules': [for (final r in rules) r.toJson()],
+        'transactions': [for (final r in transactions) r.toJson()],
+        'budgets': [for (final r in budgets) r.toJson()],
+      };
+
+  factory SyncBundle.fromJson(Map<String, dynamic> j) => SyncBundle(
+        categories: [
+          for (final r in (j['categories'] as List? ?? const []))
+            Category.fromJson(Map<String, dynamic>.from(r as Map))
+        ],
+        rules: [
+          for (final r in (j['rules'] as List? ?? const []))
+            CategoryRule.fromJson(Map<String, dynamic>.from(r as Map))
+        ],
+        transactions: [
+          for (final r in (j['transactions'] as List? ?? const []))
+            Txn.fromJson(Map<String, dynamic>.from(r as Map))
+        ],
+        budgets: [
+          for (final r in (j['budgets'] as List? ?? const []))
+            Budget.fromJson(Map<String, dynamic>.from(r as Map))
+        ],
+      );
+}
