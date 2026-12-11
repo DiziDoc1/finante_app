@@ -41,6 +41,11 @@ Android (phone = notification reader + sync client). UI text is Romanian.
   (throwaway keys, publishes nothing). Any push to `main` publishes a release
   that the user installs, so changes go through a branch first.
 - Commit messages and PR descriptions in **English**.
+- maib statement semantics (checked against real statements' running
+  balances): the ieșiri/intrări column already includes the commission; the
+  comision column is only the fee part. A trailing "Tranzacții în procesare"
+  table has pending card payments (one date, no balance). The parser checks
+  its sums against "Total ieșiri/intrări" and warns on a mismatch.
 - Never commit real bank statements or personal data (IBAN, account and card
   numbers). Tests use the synthetic statement in `test/helpers/fake_maib_pdf.dart`.
 

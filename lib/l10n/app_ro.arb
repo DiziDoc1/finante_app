@@ -358,5 +358,8 @@
   "@updateErr": {"placeholders": {"error": {}}},
   "updateErrSignature": "Fișierul descărcat nu e semnat de același autor ca aplicația instalată. Nu l-am instalat.",
   "updateAllowInstall": "Permite „Instalarea aplicațiilor necunoscute” pentru Finanțe în ecranul deschis, apoi apasă din nou Actualizează.",
-  "receiptModuleDownloading": "Modulul de recunoaștere a textului se descarcă prin Google Play Services. Verifică internetul și încearcă din nou peste un minut."
+  "receiptModuleDownloading": "Modulul de recunoaștere a textului se descarcă prin Google Play Services. Verifică internetul și încearcă din nou peste un minut.",
+  "statementTotalsMismatch": "Verificare extras: {label} citit {parsed}, în extras {expected}. Unele rânduri pot lipsi; trimite extrasul autorului aplicației.",
+  "@statementTotalsMismatch": {"placeholders": {"label": {}, "parsed": {}, "expected": {}}},
+  "pendingTooltip": "În procesare la data extrasului; se confirmă la următorul extras"
 }

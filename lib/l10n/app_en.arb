@@ -287,5 +287,7 @@
   "updateErr": "The update failed: {error}",
   "updateErrSignature": "The downloaded file isn't signed by the same author as the installed app. It was not installed.",
   "updateAllowInstall": "Allow \"Install unknown apps\" for Finanțe on the screen that opened, then press Update again.",
-  "receiptModuleDownloading": "The text recognition module is being downloaded by Google Play Services. Check the internet connection and try again in a minute."
+  "receiptModuleDownloading": "The text recognition module is being downloaded by Google Play Services. Check the internet connection and try again in a minute.",
+  "statementTotalsMismatch": "Statement check: {label} read {parsed}, statement says {expected}. Some rows may be missing; send the statement to the app's author.",
+  "pendingTooltip": "Pending at the statement date; confirmed by the next statement"
 }

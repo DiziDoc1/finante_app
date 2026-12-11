@@ -264,6 +264,13 @@ class TransactionTile extends ConsumerWidget {
                 message: tr.fromNotificationTooltip,
                 child: const Icon(Icons.notifications_active, size: 14)),
           ),
+        if (txn.source == 'pending')
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: Tooltip(
+                message: tr.pendingTooltip,
+                child: const Icon(Icons.hourglass_top, size: 14)),
+          ),
         if (txn.source == 'manual')
           Padding(
             padding: const EdgeInsets.only(left: 6),

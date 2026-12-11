@@ -63,12 +63,42 @@ class ImportService {
         if (existing != null) {
           if (existing.deleted) {
             // Re-importul extrasului readuce rândurile șterse.
-            await db.saveTransaction(
-                existing.toCompanion(false).copyWith(deleted: const Value(false)));
+            await db.saveTransaction(existing.toCompanion(false).copyWith(
+                deleted: const Value(false), amount: Value(t.amount)));
             added++;
           } else {
+            // Versiunile vechi scădeau comisionul de două ori: re-importul
+            // aceluiași extras corectează suma.
+            if (existing.source == 'statement' && (existing.amount - t.amount).abs() > 0.004) {
+              await db.saveTransaction(existing.toCompanion(false).copyWith(amount: Value(t.amount)));
+            }
+            // Dublura lăsată de versiunile vechi (descriere tăiată la schimbarea
+            // paginii, în alt extras) dispare.
+            final twin = await _sameRowOtherText(t, excludeId: existing.id);
+            if (twin != null) await db.deleteTransaction(twin);
             skipped++;
           }
+          continue;
+        }
+
+        // Același rând, importat înainte cu descrierea tăiată (sfârșitul ei era
+        // pe pagina următoare): îl completăm, nu-l dublăm.
+        final twin = await _sameRowOtherText(t);
+        if (twin != null) {
+          await db.saveTransaction(twin.toCompanion(false).copyWith(
+              description: Value(t.description),
+              externalHash: Value(hash),
+              amount: Value(t.amount)));
+          skipped++;
+          continue;
+        }
+
+        final isFee = t.merchant == 'Comision bancar';
+        // Plată „în procesare”: dacă o avem deja (din notificare sau dintr-un
+        // extras anterior), n-o mai adăugăm.
+        if (t.pending &&
+            await db.findNotificationMatch(t.date, t.amount, t.originalAmount) != null) {
+          skipped++;
           continue;
         }
 
@@ -79,9 +109,10 @@ class ImportService {
         var locked = false;
         String? note;
 
-        // Plățile cu cardul pot exista deja din notificări: le înlocuim cu
-        // linia din extras (mai exactă), păstrând categoria aleasă manual.
-        if (t.section == 'card') {
+        // Plățile cu cardul pot exista deja din notificări sau ca „în
+        // procesare” dintr-un extras anterior: le înlocuim cu linia din extras
+        // (mai exactă), păstrând categoria aleasă manual.
+        if (t.section == 'card' && !t.pending && !isFee) {
           final match =
               await db.findNotificationMatch(t.date, t.amount, t.originalAmount);
           if (match != null) {
@@ -107,7 +138,7 @@ class ImportService {
           cardLast4: Value(t.cardLast4),
           categoryId: Value(categoryId),
           categoryLocked: Value(locked),
-          source: 'statement',
+          source: t.pending ? 'pending' : 'statement',
           externalHash: Value(hash),
           balanceAfter: Value(t.balanceAfter),
           note: Value(note),
@@ -125,6 +156,32 @@ class ImportService {
       periodStart: st.periodStart,
       periodEnd: st.periodEnd,
     );
+  }
+
+  /// Un rând din extras salvat deja, cu aceeași dată, sume și sold, dar cu o
+  /// descriere care e doar începutul celei noi (sau invers).
+  Future<Txn?> _sameRowOtherText(StatementTxn t, {String? excludeId}) async {
+    final rows = await (db.select(db.transactions)
+          ..where((x) =>
+              x.date.equals(t.date) & x.source.equals('statement') & x.deleted.equals(false)))
+        .get();
+    final mine = matchForm(t.description);
+    for (final r in rows) {
+      if (r.id == excludeId) continue;
+      final amountOk = (r.amount - t.amount).abs() < 0.005 ||
+          (t.hashAmount != null && (r.amount - t.hashAmount!).abs() < 0.005);
+      final balanceOk = r.balanceAfter == null
+          ? t.balanceAfter == null
+          : t.balanceAfter != null && (r.balanceAfter! - t.balanceAfter!).abs() < 0.005;
+      final originalOk = r.originalCurrency == t.originalCurrency &&
+          (r.originalAmount == null || (r.originalAmount! - t.originalAmount).abs() < 0.005);
+      if (!amountOk || !balanceOk || !originalOk) continue;
+      final theirs = matchForm(r.description);
+      // Aceeași descriere și alt hash = alt rând (diferă data procesării).
+      if (theirs == mine) continue;
+      if (theirs.startsWith(mine) || mine.startsWith(theirs)) return r;
+    }
+    return null;
   }
 
   /// Procesează o notificare primită pe telefon. Întoarce tranzacția creată

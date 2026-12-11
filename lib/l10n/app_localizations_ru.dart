@@ -1089,4 +1089,13 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get receiptModuleDownloading =>
       'Модуль распознавания текста загружается через Google Play Services. Проверьте интернет и попробуйте через минуту.';
+
+  @override
+  String statementTotalsMismatch(Object label, Object parsed, Object expected) {
+    return 'Проверка выписки: $label прочитано $parsed, в выписке $expected. Часть строк могла не прочитаться; отправьте выписку автору приложения.';
+  }
+
+  @override
+  String get pendingTooltip =>
+      'В обработке на дату выписки; подтвердится следующей выпиской';
 }

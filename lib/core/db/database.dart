@@ -356,7 +356,7 @@ class AppDatabase extends _$AppDatabase {
     final candidates = await (select(transactions)
           ..where((t) =>
               t.deleted.equals(false) &
-              t.source.equals('notification') &
+              t.source.isIn(const ['notification', 'pending']) &
               t.date.isBiggerOrEqualValue(from) &
               t.date.isSmallerThanValue(to)))
         .get();

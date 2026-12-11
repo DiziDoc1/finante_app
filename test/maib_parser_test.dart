@@ -57,13 +57,83 @@ void main() {
     expect(spotify.originalCurrency, 'USD');
   });
 
-  test('comisionul devine o tranzacție separată', () {
+  test('comisionul e inclus în suma din extras și devine o tranzacție separată', () {
+    // Rândul are „ieșiri” 1 030.20 și „comision” 10.20: soldul scade cu 1 030.20.
     final atm = st.transactions.firstWhere((t) => t.merchant == 'Retragere numerar ATM');
     expect(atm.amount, -1020.00);
     final fee = st.transactions.firstWhere((t) => t.merchant == 'Comision bancar');
     expect(fee.amount, -10.20);
     expect(fee.originalCurrency, 'MDL');
     expect(fee.balanceAfter, 774.04);
+    expect(atm.amount + fee.amount, closeTo(-1030.20, 0.001), reason: 'nimic numărat de două ori');
+    expect(st.warnings, isEmpty, reason: 'sumele dau „Total ieșiri/intrări” din antet');
+  });
+
+  test('anulare cu comision: comisionul revine', () {
+    final s = MaibStatementParser().parse(extractPdfWords(buildFakeMaibStatement(
+      accountRows: const [],
+      cardRows: const [
+        FakeRow('2026-11-09', '2026-11-09', ['MAIB P2P'], '-400.00', 'MDL',
+            out: '430.00', fee: '30.00', balance: '570.00'),
+        FakeRow('2026-11-09', '2026-11-09', ['MAIB P2P'], '400.00', 'MDL',
+            inn: '430.00', fee: '30.00', balance: '1 000.00'),
+      ],
+    )));
+    expect(s.transactions.map((t) => t.amount), [-400.00, -30.00, 400.00, 30.00]);
+    expect(s.transactions.fold<double>(0, (a, t) => a + t.amount), closeTo(0, 0.001));
+    expect(s.warnings, isEmpty);
+  });
+
+  test('plățile „în procesare” de la finalul extrasului', () {
+    final s = MaibStatementParser().parse(extractPdfWords(buildFakeMaibStatement(
+      accountRows: const [],
+      cardRows: const [
+        FakeRow('2026-11-28', '2026-11-29', ['LINELLA 118'], '-82.00', 'MDL',
+            out: '82.00', balance: '918.00'),
+      ],
+      pendingRows: const [
+        FakePending('2026-11-30', ['SMOKE WORLD SRL'], '-250.00', 'MDL', '250.00'),
+        FakePending('2026-11-30', ['KAUFLAND 1140 C(58)'], '-1 478.66', 'MDL', '1 478.66'),
+      ],
+    )));
+    final pending = s.transactions.where((t) => t.pending).toList();
+    expect(pending.map((t) => t.amount), [-250.00, -1478.66]);
+    expect(pending.every((t) => t.section == 'card' && t.cardLast4 == '1234'), isTrue);
+    expect(pending.every((t) => t.balanceAfter == null && t.processedAt == t.date), isTrue);
+    expect(pending.first.merchant, 'Smoke World');
+    expect(s.transactions.where((t) => !t.pending).single.merchant, 'Linella');
+    expect(s.warnings, isEmpty, reason: '„în procesare” nu intră în Total ieșiri');
+  });
+
+  test('descrierea continuată pe pagina următoare nu se pierde', () {
+    StatementTxn parse({required bool split}) => MaibStatementParser()
+        .parse(extractPdfWords(buildFakeMaibStatement(
+          accountRows: [
+            FakeRow('2026-11-03', '2026-11-03', const ['A2A de intrare pe cardul', '539702***1234'],
+                '3 000.00', 'MDL',
+                inn: '3 000.00', balance: '4 000.00', splitAcrossPages: split),
+            const FakeRow('2026-11-08', '2026-11-08', ['Achitare Credit Restant'], '-399.43', 'MDL',
+                out: '399.43', balance: '3 600.57'),
+          ],
+          cardRows: const [],
+        )))
+        .transactions
+        .first;
+    final split = parse(split: true), whole = parse(split: false);
+    expect(split.description, contains('539702***1234'));
+    expect(split.hash, whole.hash, reason: 'același rând din două extrase = aceeași amprentă');
+  });
+
+  test('avertisment când sumele nu dau totalurile din extras', () {
+    final s = MaibStatementParser().parse(extractPdfWords(buildFakeMaibStatement(
+      accountRows: const [],
+      cardRows: const [
+        FakeRow('2026-11-28', '2026-11-29', ['LINELLA 118'], '-82.00', 'MDL',
+            out: '82.00', balance: '918.00'),
+      ],
+      totalOut: '182.00',
+    )));
+    expect(s.warnings.single, contains('182.00'));
   });
 
   test('soldurile negative și totalurile', () {

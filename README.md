@@ -18,7 +18,11 @@ browser). Pe PC-urile cu Smart App Control vezi secțiunea
 [Windows: Smart App Control și SmartScreen](#windows-smart-app-control-și-smartscreen).
 
 ## Ce face
-- Importă extrase **maib PDF** (mai multe luni deodată, fără dubluri).
+- Importă extrase **maib PDF** (mai multe luni deodată, fără dubluri). La fiecare import
+  verifică sumele citite cu „Total ieșiri/intrări” din extras și avertizează dacă nu se
+  potrivesc. Plățile încă „în procesare” intră provizoriu (iconița clepsidră) și sunt
+  înlocuite de rândul definitiv din extrasul următor. Comisionul e afișat separat, dar nu
+  se mai scade de două ori (în extras e deja inclus în suma operațiunii).
 - Citește notificările de plată pe Android. La importul extrasului, plățile din notificări
   sunt potrivite automat cu rândurile din extras.
 - Categorii: Sport, Automobil (Combustibil, Piese/Accesorii, Service), Produse,

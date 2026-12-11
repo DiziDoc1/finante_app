@@ -1089,4 +1089,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get receiptModuleDownloading =>
       'The text recognition module is being downloaded by Google Play Services. Check the internet connection and try again in a minute.';
+
+  @override
+  String statementTotalsMismatch(Object label, Object parsed, Object expected) {
+    return 'Statement check: $label read $parsed, statement says $expected. Some rows may be missing; send the statement to the app\'s author.';
+  }
+
+  @override
+  String get pendingTooltip =>
+      'Pending at the statement date; confirmed by the next statement';
 }

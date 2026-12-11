@@ -218,6 +218,87 @@ void main() {
     expect(r.clockSkew.inMinutes.abs(), lessThan(1));
   });
 
+  test('plata „în procesare” e înlocuită de rândul din extrasul următor', () async {
+    final db = memDb(server: true);
+    addTearDown(db.close);
+    final svc = ImportService(db);
+    final withPending = buildFakeMaibStatement(
+      accountRows: const [],
+      cardRows: const [
+        FakeRow('2026-11-28', '2026-11-29', ['LINELLA 118'], '-82.00', 'MDL',
+            out: '82.00', balance: '918.00'),
+      ],
+      pendingRows: const [
+        FakePending('2026-11-30', ['SMOKE WORLD SRL'], '-250.00', 'MDL', '250.00'),
+      ],
+    );
+    expect((await svc.importMaibPdf(withPending)).added, 2);
+    expect((await svc.importMaibPdf(withPending)).added, 0, reason: 'fără dubluri la re-import');
+    final pending = (await db.transactionsBetween(DateTime(2026, 11), DateTime(2026, 12)))
+        .singleWhere((t) => t.merchant == 'Smoke World');
+    expect(pending.source, 'pending');
+
+    // Extrasul următor are plata procesată.
+    await svc.importMaibPdf(buildFakeMaibStatement(
+      accountRows: const [],
+      cardRows: const [
+        FakeRow('2026-11-30', '2026-12-01', ['SMOKE WORLD SRL'], '-250.00', 'MDL',
+            out: '250.00', balance: '668.00'),
+      ],
+    ));
+    final smoke = (await db.transactionsBetween(DateTime(2026, 11), DateTime(2026, 12)))
+        .where((t) => t.merchant == 'Smoke World')
+        .toList();
+    expect(smoke.single.source, 'statement');
+    expect(smoke.single.amount, -250.00);
+  });
+
+  test('rândul cu descrierea tăiată de o versiune veche nu se dublează', () async {
+    final db = memDb(server: true);
+    addTearDown(db.close);
+    final svc = ImportService(db);
+    final statement = buildFakeMaibStatement(
+      accountRows: const [
+        FakeRow('2026-11-03', '2026-11-03', ['A2A de intrare pe cardul', '539702***1234'],
+            '3 000.00', 'MDL',
+            inn: '3 000.00', balance: '4 000.00'),
+      ],
+      cardRows: const [],
+    );
+    await svc.importMaibPdf(statement);
+    Future<List<Txn>> rows() => db.transactionsBetween(DateTime(2026, 11), DateTime(2026, 12));
+    // Cum ar fi arătat rândul importat de versiunea veche dintr-un extras în
+    // care finalul descrierii era pe pagina următoare.
+    final full = (await rows()).single;
+    await db.saveTransaction(full.toCompanion(false).copyWith(
+        description: const Value('A2A de intrare pe cardul'), externalHash: const Value('old-hash')));
+    expect((await svc.importMaibPdf(statement)).added, 0);
+    expect((await rows()).single.description, contains('539702***1234'));
+
+    // Și o dublură deja existentă (ambele variante în bază) dispare la re-import.
+    await db.saveTransaction(full.toCompanion(false).copyWith(
+        id: const Value('twin'), description: const Value('A2A de intrare pe cardul'),
+        externalHash: const Value('old-hash-2')));
+    expect((await rows()).length, 2);
+    await svc.importMaibPdf(statement);
+    expect((await rows()).length, 1);
+  });
+
+  test('re-importul corectează comisionul scăzut de două ori de versiunile vechi', () async {
+    final db = memDb(server: true);
+    addTearDown(db.close);
+    final svc = ImportService(db);
+    await svc.importMaibPdf(sampleStatement());
+    Future<Txn> atm() async => (await db.transactionsBetween(DateTime(2026, 11), DateTime(2026, 12)))
+        .singleWhere((t) => t.merchant == 'Retragere numerar ATM');
+    expect((await atm()).amount, -1020.00);
+    // Cum salva versiunea veche: toată coloana „ieșiri”, plus comisionul separat.
+    await db.saveTransaction((await atm()).toCompanion(false).copyWith(amount: const Value(-1030.20)));
+    final r = await svc.importMaibPdf(sampleStatement());
+    expect(r.added, 0);
+    expect((await atm()).amount, -1020.00);
+  });
+
   test('o modificare bate mereu versiunea peste care a fost făcută', () async {
     final db = AppDatabase(NativeDatabase.memory(), isServer: false, clock: () => DateTime(2020));
     addTearDown(db.close);

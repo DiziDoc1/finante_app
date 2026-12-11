@@ -1837,6 +1837,18 @@ abstract class AppLocalizations {
   /// In ro, this message translates to:
   /// **'Modulul de recunoaștere a textului se descarcă prin Google Play Services. Verifică internetul și încearcă din nou peste un minut.'**
   String get receiptModuleDownloading;
+
+  /// No description provided for @statementTotalsMismatch.
+  ///
+  /// In ro, this message translates to:
+  /// **'Verificare extras: {label} citit {parsed}, în extras {expected}. Unele rânduri pot lipsi; trimite extrasul autorului aplicației.'**
+  String statementTotalsMismatch(Object label, Object parsed, Object expected);
+
+  /// No description provided for @pendingTooltip.
+  ///
+  /// In ro, this message translates to:
+  /// **'În procesare la data extrasului; se confirmă la următorul extras'**
+  String get pendingTooltip;
 }
 
 class _AppLocalizationsDelegate

@@ -1090,4 +1090,13 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get receiptModuleDownloading =>
       'Modulul de recunoaștere a textului se descarcă prin Google Play Services. Verifică internetul și încearcă din nou peste un minut.';
+
+  @override
+  String statementTotalsMismatch(Object label, Object parsed, Object expected) {
+    return 'Verificare extras: $label citit $parsed, în extras $expected. Unele rânduri pot lipsi; trimite extrasul autorului aplicației.';
+  }
+
+  @override
+  String get pendingTooltip =>
+      'În procesare la data extrasului; se confirmă la următorul extras';
 }

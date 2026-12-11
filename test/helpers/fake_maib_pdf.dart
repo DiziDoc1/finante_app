@@ -14,18 +14,54 @@ class FakeRow {
   final String? inn;
   final String? fee;
   final String balance;
+
+  /// Restul descrierii trece pe pagina următoare (sub antet), ca în extrasul
+  /// real când rândul cade la sfârșitul paginii.
+  final bool splitAcrossPages;
   const FakeRow(this.date, this.processed, this.descLines, this.amount, this.currency,
-      {this.out, this.inn, this.fee, required this.balance});
+      {this.out, this.inn, this.fee, required this.balance, this.splitAcrossPages = false});
+}
+
+/// O plată „în procesare” (tabelul de la final): o singură dată, fără sold.
+class FakePending {
+  final String date;
+  final List<String> descLines;
+  final String amount;
+  final String currency;
+  final String out;
+  const FakePending(this.date, this.descLines, this.amount, this.currency, this.out);
+}
+
+double _num(String? s) => s == null ? 0 : double.parse(s.replaceAll(' ', ''));
+
+String _fmt(double v) {
+  final s = v.toStringAsFixed(2);
+  final parts = s.split('.');
+  final buf = StringBuffer();
+  final digits = parts[0];
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) buf.write(' ');
+    buf.write(digits[i]);
+  }
+  return '$buf.${parts[1]}';
 }
 
 /// Generează un PDF cu aceeași structură ca extrasul maib (date fictive),
-/// ca testele să nu depindă de un extras real.
+/// ca testele să nu depindă de un extras real. Ca în extrasul real, suma
+/// din „ieșiri”/„intrări” include comisionul, iar antetul are „Total
+/// ieșiri/intrări” (calculate din rânduri, dacă nu sunt date explicit).
 Uint8List buildFakeMaibStatement({
   required List<FakeRow> accountRows,
   required List<FakeRow> cardRows,
+  List<FakePending> pendingRows = const [],
   String card = '539702******1234',
   int rowsPerPage = 12,
+  String? totalOut,
+  String? totalIn,
 }) {
+  final rowsAll = [...accountRows, ...cardRows];
+  totalOut ??= _fmt(rowsAll.fold(0.0, (a, r) => a + _num(r.out)));
+  totalIn ??= _fmt(rowsAll.fold(0.0, (a, r) => a + _num(r.inn)));
   final doc = PdfDocument();
   final font = PdfStandardFont(PdfFontFamily.helvetica, 8);
   final bold = PdfStandardFont(PdfFontFamily.helvetica, 8, style: PdfFontStyle.bold);
@@ -43,10 +79,11 @@ Uint8List buildFakeMaibStatement({
   void header() {
     text('Data', 10, 40);
     text('Data', 60, 40);
-    text('Descrierea operatiunii', 120, 100);
     text('Suma in valuta', 245, 80);
     text('Suma in valuta contului', 360, 120);
-    y += 10;
+    y += 5;
+    text('Descrierea operatiunii', 120, 100);
+    y += 5;
     text('tranzactiei', 10, 40);
     text('procesarii', 60, 40);
     text('tranzactiei', 245, 80);
@@ -80,6 +117,10 @@ Uint8List buildFakeMaibStatement({
       y += 12;
       text('Sold initial:', 360, 80);
       text('1 000.00', 440, 60, alignRight: true);
+      y += 12;
+      text('Total iesiri: $totalOut', 360, 150);
+      y += 12;
+      text('Total intrari: $totalIn', 360, 150);
       y += 30;
     }
     header();
@@ -97,6 +138,11 @@ Uint8List buildFakeMaibStatement({
     if (r.inn != null) text(r.inn!, 370, 45, alignRight: true);
     if (r.fee != null) text(r.fee!, 425, 40, alignRight: true);
     text(r.balance, 470, 60, alignRight: true);
+    if (r.splitAcrossPages) {
+      newPage();
+      count = 0;
+      y -= 9;
+    }
     for (final l in r.descLines.skip(1)) {
       y += 9;
       text(l, 120, 120);
@@ -114,6 +160,23 @@ Uint8List buildFakeMaibStatement({
   text(card, 50, 80, f: bold);
   y += 14;
   cardRows.forEach(row);
+  if (pendingRows.isNotEmpty) {
+    y += 10;
+    text('Tranzactii in procesare #Cardul', 10, 150, f: bold);
+    text(card, 170, 80, f: bold);
+    y += 14;
+    for (final p in pendingRows) {
+      text(p.date, 10, 50);
+      text(p.descLines.first, 120, 120);
+      text('${p.amount} ${p.currency}', 230, 90, alignRight: true);
+      text(p.out, 320, 40, alignRight: true);
+      for (final l in p.descLines.skip(1)) {
+        y += 9;
+        text(l, 120, 120);
+      }
+      y += 14;
+    }
+  }
   y += 20;
   text('Sfarsitul extrasului de cont', 300, 150);
 
@@ -153,7 +216,7 @@ Uint8List sampleStatement() => buildFakeMaibStatement(
         FakeRow('2026-11-09', '2026-11-10', ['NOW OIL RETAIL SRL'], '-129.00', 'MDL',
             out: '129.00', balance: '1 804.24'),
         FakeRow('2026-11-10', '2026-11-11', ['ATM MAIB REC C', 'TANASE 2'], '-50.00', 'EUR',
-            out: '1 020.00', fee: '10.20', balance: '774.04'),
+            out: '1 030.20', fee: '10.20', balance: '774.04'),
         FakeRow('2026-11-12', '2026-11-13', ['Grill Zona'], '-210.00', 'MDL',
             out: '210.00', balance: '564.04'),
         FakeRow('2026-11-14', '2026-11-15', ['KAUFLAND 1140 C(51)'], '-35.80', 'MDL',
