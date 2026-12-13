@@ -9,6 +9,7 @@ import '../../l10n/l10n.dart';
 import '../categories/defaults.dart';
 import 'maib_statement_parser.dart';
 import 'notification_parser.dart';
+import 'own_transfers.dart';
 import 'pdf_words.dart';
 
 /// Cursuri aproximative, folosite doar până vine extrasul cu suma exactă.
@@ -25,6 +26,12 @@ class ImportResult {
   final int added;
   final int skippedDuplicates;
   final int mergedWithNotifications;
+
+  /// Dubluri scoase de analiza de după import (vezi [AppDatabase.reconcile]).
+  final int duplicatesRemoved;
+
+  /// Rânduri recunoscute ca transfer între cardurile proprii.
+  final int ownTransfers;
   final List<String> warnings;
   final DateTime? periodStart;
   final DateTime? periodEnd;
@@ -33,6 +40,8 @@ class ImportResult {
     required this.added,
     required this.skippedDuplicates,
     required this.mergedWithNotifications,
+    this.duplicatesRemoved = 0,
+    this.ownTransfers = 0,
     required this.warnings,
     this.periodStart,
     this.periodEnd,
@@ -55,9 +64,21 @@ class ImportService {
   Future<ImportResult> importStatement(ParsedStatement st) async {
     final cat = await db.categorizer();
     var added = 0, skipped = 0, merged = 0;
+    DateTime? first, last;
 
     await db.transaction(() async {
+      // Cardurile și contul din extras sunt ale utilizatorului.
+      await db.learnOwnAccounts({
+        if (st.accountNumber != null) accountEnd(st.accountNumber!),
+        for (final t in st.transactions)
+          ...ownEndsFromStatementRow(
+              description: t.description, section: t.section, cardLast4: t.cardLast4),
+      });
+      final own = await db.ownEndpoints();
+
       for (final t in st.transactions) {
+        if (first == null || t.date.isBefore(first!)) first = t.date;
+        if (last == null || t.date.isAfter(last!)) last = t.date;
         final hash = t.hash;
         final existing = await db.txnByHash(hash);
         if (existing != null) {
@@ -79,11 +100,12 @@ class ImportService {
         var locked = false;
         String? note;
 
-        // Plățile cu cardul pot exista deja din notificări: le înlocuim cu
-        // linia din extras (mai exactă), păstrând categoria aleasă manual.
-        if (t.section == 'card') {
-          final match =
-              await db.findNotificationMatch(t.date, t.amount, t.originalAmount);
+        // Plățile și transferurile pot exista deja din notificări: le
+        // înlocuim cu linia din extras (mai exactă), păstrând categoria
+        // aleasă manual. Comisioanele nu au notificare proprie.
+        if (!matchForm(t.description).startsWith('COMISION')) {
+          final match = await db.findNotificationMatch(t.date, t.amount, t.originalAmount,
+              originalCurrency: t.originalCurrency, cardLast4: t.cardLast4, own: own);
           if (match != null) {
             merged++;
             if (match.categoryLocked && match.categoryId != null) {
@@ -117,10 +139,17 @@ class ImportService {
       }
     });
 
+    // Analiza de după import: dubluri rămase și transferuri între cardurile
+    // proprii, în perioada extrasului.
+    final fixed = await db.reconcile(
+        from: st.periodStart ?? first, to: st.periodEnd ?? last);
+
     return ImportResult(
       added: added,
       skippedDuplicates: skipped,
       mergedWithNotifications: merged,
+      duplicatesRemoved: fixed.duplicates,
+      ownTransfers: fixed.ownTransfers,
       warnings: st.warnings,
       periodStart: st.periodStart,
       periodEnd: st.periodEnd,
@@ -160,17 +189,34 @@ class ImportService {
         .convert(utf8.encode('notif|$packageName|$posted|$title|$text'))
         .toString();
 
+    // Pentru valută străină nu știm suma exactă în lei până la extras:
+    // folosim un curs aproximativ, corectat la importul extrasului.
+    final isLocal = parsed.currency == 'MDL';
+    final rate = approxRatesToMdl[parsed.currency] ?? 1.0;
+    final amountMdl = round2(parsed.amount * rate);
+    final own = await db.ownEndpoints();
+
     // Aceeași plată poate genera notificări și de la Google Wallet și de la
-    // maib: dacă există deja una cu aceeași sumă în ultimele 10 minute, o
-    // ignorăm pe a doua.
-    final dup = await db.findNotificationMatch(postedAt, parsed.amount, parsed.amount);
-    if (dup != null && dup.date.difference(postedAt).inMinutes.abs() <= 10) {
+    // maib: dacă există deja una cu aceeași sumă, același semn și același
+    // card în ultimele 10 minute, o ignorăm pe a doua. Dacă extrasul cu
+    // această operațiune e deja importat, notificarea nu mai adaugă nimic.
+    final dup = await db.findNotificationMatch(postedAt, amountMdl, parsed.amount,
+        originalCurrency: parsed.currency, cardLast4: parsed.cardLast4, own: own);
+    final inStatement = await db.findStatementMatch(postedAt, amountMdl,
+        originalAmount: parsed.amount,
+        originalCurrency: parsed.currency,
+        cardLast4: parsed.cardLast4,
+        own: own);
+    final same = (dup != null && dup.date.difference(postedAt).inMinutes.abs() <= 10)
+        ? dup
+        : inStatement;
+    if (same != null) {
       await db.logNotification(RawNotificationsCompanion.insert(
           packageName: packageName,
           title: title,
           body: text,
           postedAt: posted,
-          transactionId: Value(dup.id),
+          transactionId: Value(same.id),
           status: 'duplicate'));
       return null;
     }
@@ -182,14 +228,10 @@ class ImportService {
         ? normalizeMerchant(parsed.merchant)
         : parsed.merchant;
     final id = newId();
-    // Pentru valută străină nu știm suma exactă în lei până la extras:
-    // folosim un curs aproximativ, corectat la importul extrasului.
-    final isLocal = parsed.currency == 'MDL';
-    final rate = approxRatesToMdl[parsed.currency] ?? 1.0;
     await db.saveTransaction(TransactionsCompanion.insert(
       id: id,
       date: postedAt,
-      amount: round2(parsed.amount * rate),
+      amount: amountMdl,
       currency: const Value('MDL'),
       originalAmount: Value(parsed.amount),
       originalCurrency: Value(parsed.currency),
@@ -214,6 +256,8 @@ class ImportService {
         postedAt: posted,
         transactionId: Value(id),
         status: 'parsed'));
+    // Un transfer către/de pe un card propriu nu e venit sau cheltuială.
+    await db.reconcileOwnTransfers(from: postedAt, to: postedAt);
     return id;
   }
 }

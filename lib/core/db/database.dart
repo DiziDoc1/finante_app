@@ -9,6 +9,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../features/categories/categorizer.dart';
 import '../../features/categories/defaults.dart';
+import '../../features/import/own_transfers.dart';
+import '../text_utils.dart';
 import 'tables.dart';
 
 part 'database.g.dart';
@@ -27,6 +29,7 @@ String newId() => _uuid.v4();
   FoodEntries,
   BodyWeights,
   NutritionProfiles,
+  OwnAccounts,
 ])
 class AppDatabase extends _$AppDatabase {
   /// true pe PC (sursa de adevăr), false pe telefon.
@@ -76,7 +79,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -101,6 +104,13 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(foodEntries);
             await m.createTable(bodyWeights);
             await m.createTable(nutritionProfiles);
+          }
+          // v6: cardurile proprii; transferurile între ele nu mai sunt venituri,
+          // iar dublurile rămase din importuri se curăță o dată.
+          if (from < 6) {
+            await m.createTable(ownAccounts);
+            await seedOwnAccountsFromStatements();
+            await reconcile();
           }
         },
       );
@@ -378,9 +388,173 @@ class AppDatabase extends _$AppDatabase {
               t.toCompanion(false).copyWith(categoryId: Value(c)));
         }
       }
+      // Regulile pun „P2P de intrare” la venituri: transferurile între
+      // cardurile proprii se recunosc din nou după ele.
+      await reconcileOwnTransfers();
     });
     return changed;
   }
+
+  // ---------------------------------------------------------------------------
+  // Cardurile și conturile proprii, transferuri între ele, dubluri
+  // ---------------------------------------------------------------------------
+
+  Stream<List<OwnAccount>> watchOwnAccounts() => (select(ownAccounts)
+        ..where((a) => a.deleted.equals(false))
+        ..orderBy([(a) => OrderingTerm(expression: a.id)]))
+      .watch();
+
+  Future<Set<Endpoint>> ownEndpoints() async => {
+        for (final a in await (select(ownAccounts)..where((a) => a.deleted.equals(false))).get())
+          a.id
+      };
+
+  /// Marchează (sau nu) [id] (`card:1234` / `acct:…`) ca fiind al utilizatorului.
+  Future<void> setOwnAccount(Endpoint id, {required bool own}) async {
+    final prev = await (select(ownAccounts)..where((a) => a.id.equals(id))).getSingleOrNull();
+    final t = _touch(prev?.updatedAt);
+    await into(ownAccounts).insertOnConflictUpdate(OwnAccountsCompanion(
+      id: Value(id),
+      label: Value(prev?.label),
+      deleted: Value(!own),
+      updatedAt: Value(t.updatedAt),
+      serverUpdatedAt: t.serverUpdatedAt,
+      dirty: Value(t.dirty),
+    ));
+  }
+
+  /// Adaugă capetele aflate dintr-un extras. Unul scos de utilizator din
+  /// listă nu revine. Întoarce câte s-au adăugat.
+  Future<int> learnOwnAccounts(Iterable<Endpoint> ids) async {
+    var added = 0;
+    for (final id in ids.toSet()) {
+      final prev = await (select(ownAccounts)..where((a) => a.id.equals(id))).getSingleOrNull();
+      if (prev != null) continue;
+      await setOwnAccount(id, own: true);
+      added++;
+    }
+    return added;
+  }
+
+  /// La actualizarea la v6: cardurile din extrasele deja importate.
+  Future<void> seedOwnAccountsFromStatements() async {
+    final rows = await (select(transactions)
+          ..where((t) => t.deleted.equals(false) & t.source.equals('statement')))
+        .get();
+    final ids = <Endpoint>{};
+    for (final r in rows) {
+      final f = matchForm(r.description);
+      // Plățile din secțiunea „Cardul” nu pomenesc alt card sau cont.
+      final section = RegExp(r'\b(CARD|CARDUL|CONT|CONTUL)\b').hasMatch(f) ? 'account' : 'card';
+      ids.addAll(ownEndsFromStatementRow(
+          description: r.description, section: section, cardLast4: r.cardLast4));
+    }
+    await learnOwnAccounts(ids);
+  }
+
+  /// Pune la „Transfer între conturile tale” mutările de bani între cardurile
+  /// și conturile proprii (vezi [findOwnTransfers]). Întoarce câte rânduri
+  /// s-au schimbat.
+  Future<int> reconcileOwnTransfers({DateTime? from, DateTime? to}) async {
+    final own = await ownEndpoints();
+    if (own.isEmpty) return 0;
+    final q = select(transactions)..where((t) => t.deleted.equals(false));
+    if (from != null) {
+      q.where((t) => t.date.isBiggerOrEqualValue(from.subtract(const Duration(days: 3))));
+    }
+    if (to != null) {
+      q.where((t) => t.date.isSmallerThanValue(to.add(const Duration(days: 3))));
+    }
+    final rows = await q.get();
+    final ids = findOwnTransfers([
+      for (final r in rows)
+        OwnTransferRow(
+          id: r.id,
+          date: r.date,
+          amount: r.amount,
+          description: r.description,
+          cardLast4: r.cardLast4,
+          categoryId: r.categoryId,
+          locked: r.categoryLocked,
+        )
+    ], own);
+    var changed = 0;
+    for (final r in rows) {
+      if (!ids.contains(r.id)) continue;
+      await saveTransaction(r.toCompanion(false).copyWith(categoryId: const Value(Cat.transfer)));
+      changed++;
+    }
+    return changed;
+  }
+
+  /// Același rând de extras importat de două ori (de ex. pe telefon și pe
+  /// PC înainte de sincronizare): rămâne unul singur, același pe ambele
+  /// dispozitive (cel cu id-ul cel mai mic).
+  Future<int> collapseDuplicateImports() async {
+    final rows = await (select(transactions)
+          ..where((t) => t.deleted.equals(false) & t.externalHash.isNotNull()))
+        .get();
+    final byHash = <String, List<Txn>>{};
+    for (final r in rows) {
+      byHash.putIfAbsent(r.externalHash!, () => []).add(r);
+    }
+    var removed = 0;
+    for (final g in byHash.values) {
+      if (g.length < 2) continue;
+      g.sort((a, b) => a.id.compareTo(b.id));
+      final keep = g.first;
+      final locked = g.where((x) => x.categoryLocked).firstOrNull;
+      if (!keep.categoryLocked && locked != null) {
+        await saveTransaction(keep.toCompanion(false).copyWith(
+            categoryId: Value(locked.categoryId), categoryLocked: const Value(true)));
+      }
+      for (final d in g.skip(1)) {
+        await deleteTransaction(d);
+        removed++;
+      }
+    }
+    return removed;
+  }
+
+  /// Notificările rămase lângă rândul lor din extras (de ex. extrasul a
+  /// fost importat pe PC înainte ca telefonul să-și trimită notificările):
+  /// rămâne rândul din extras, cu categoria aleasă manual și nota.
+  Future<int> mergeLeftoverNotifications({DateTime? from, DateTime? to}) async {
+    final own = await ownEndpoints();
+    final q = select(transactions)
+      ..where((t) => t.deleted.equals(false) & t.source.equals('notification'));
+    if (from != null) q.where((t) => t.date.isBiggerOrEqualValue(from.subtract(const Duration(days: 3))));
+    if (to != null) q.where((t) => t.date.isSmallerThanValue(to.add(const Duration(days: 3))));
+    var merged = 0;
+    for (final n in await q.get()) {
+      final s = await findStatementMatch(n.date, n.amount,
+          originalAmount: n.originalAmount,
+          originalCurrency: n.originalCurrency,
+          cardLast4: n.cardLast4,
+          own: own);
+      if (s == null) continue;
+      if ((n.categoryLocked && !s.categoryLocked) || (n.note != null && s.note == null)) {
+        await saveTransaction(s.toCompanion(false).copyWith(
+          categoryId: n.categoryLocked && !s.categoryLocked ? Value(n.categoryId) : null,
+          categoryLocked: n.categoryLocked && !s.categoryLocked ? const Value(true) : null,
+          note: s.note == null ? Value(n.note) : null,
+        ));
+      }
+      await deleteTransaction(n);
+      merged++;
+    }
+    return merged;
+  }
+
+  /// „Analizează și corectează”: dubluri de import, notificări deja acoperite
+  /// de extras, transferuri între conturile proprii. Fără interval = tot.
+  Future<ReconcileResult> reconcile({DateTime? from, DateTime? to}) =>
+      transaction(() async {
+        final dups = await collapseDuplicateImports();
+        final merged = await mergeLeftoverNotifications(from: from, to: to);
+        final own = await reconcileOwnTransfers(from: from, to: to);
+        return ReconcileResult(duplicates: dups + merged, ownTransfers: own);
+      });
 
   // ---------------------------------------------------------------------------
   // Tranzacții
@@ -443,25 +617,72 @@ class AppDatabase extends _$AppDatabase {
       .getSingleOrNull();
 
   /// Caută o tranzacție venită din notificare care corespunde unei linii din
-  /// extras: aceeași sumă și dată la ±3 zile.
-  Future<Txn?> findNotificationMatch(
-      DateTime date, double amount, double originalAmount) async {
-    final from = date.subtract(const Duration(days: 3));
-    final to = date.add(const Duration(days: 4));
+  /// extras (sau unei alte notificări): vezi [_findSameOperation]; data
+  /// notificării la −3/+4 zile de [date].
+  Future<Txn?> findNotificationMatch(DateTime date, double amount, double? originalAmount,
+          {String? originalCurrency, String? cardLast4, Set<Endpoint> own = const {}}) =>
+      _findSameOperation('notification', date.subtract(const Duration(days: 3)),
+          date.add(const Duration(days: 4)), date, amount,
+          originalAmount: originalAmount,
+          originalCurrency: originalCurrency,
+          cardLast4: cardLast4,
+          own: own);
+
+  /// Rândul din extras al unei operațiuni văzute întâi ca notificare la
+  /// momentul [date]: rândul din extras e datat cu ziua operațiunii, deci
+  /// doar aceeași zi (o plată identică de ieri e altă plată). Comisioanele
+  /// nu contează.
+  Future<Txn?> findStatementMatch(DateTime date, double amount,
+          {double? originalAmount,
+          String? originalCurrency,
+          String? cardLast4,
+          Set<Endpoint> own = const {}}) =>
+      _findSameOperation('statement', DateTime(date.year, date.month, date.day),
+          DateTime(date.year, date.month, date.day + 1), date, amount,
+          originalAmount: originalAmount,
+          originalCurrency: originalCurrency,
+          cardLast4: cardLast4,
+          own: own);
+
+  /// Aceeași operațiune: același semn, aceeași sumă (sau aceeași sumă în
+  /// aceeași valută) și același card, când ambele rânduri au câte un card
+  /// propriu. Dintre potriviri, cea mai apropiată în timp de [date].
+  Future<Txn?> _findSameOperation(String source, DateTime from, DateTime to,
+      DateTime date, double amount,
+      {double? originalAmount,
+      String? originalCurrency,
+      String? cardLast4,
+      required Set<Endpoint> own}) async {
     final candidates = await (select(transactions)
           ..where((t) =>
               t.deleted.equals(false) &
-              t.source.equals('notification') &
+              t.source.equals(source) &
               t.date.isBiggerOrEqualValue(from) &
               t.date.isSmallerThanValue(to)))
         .get();
+    bool sameAmount(Txn c) {
+      if (c.amount.sign != amount.sign) return false;
+      if ((c.amount - amount).abs() < 0.011) return true;
+      if (originalAmount == null || c.originalAmount == null) return false;
+      if ((c.originalAmount! - originalAmount).abs() >= 0.011) return false;
+      return originalCurrency == null ||
+          c.originalCurrency == null ||
+          originalCurrency == c.originalCurrency;
+    }
+
+    bool sameCard(Txn c) =>
+        c.cardLast4 == null ||
+        cardLast4 == null ||
+        c.cardLast4 == cardLast4 ||
+        // Google Wallet arată cifrele cardului virtual, nu ale celui real.
+        !own.contains(cardEnd(c.cardLast4!)) ||
+        !own.contains(cardEnd(cardLast4));
+
     Txn? best;
     var bestDiff = 1 << 30;
     for (final c in candidates) {
-      final same = (c.amount - amount).abs() < 0.011 ||
-          (c.originalAmount != null &&
-              (c.originalAmount! - originalAmount).abs() < 0.011);
-      if (!same) continue;
+      if (!sameAmount(c) || !sameCard(c)) continue;
+      if (source == 'statement' && matchForm(c.description).startsWith('COMISION')) continue;
       final diff = c.date.difference(date).inMinutes.abs();
       if (diff < bestDiff) {
         best = c;
@@ -681,9 +902,10 @@ class AppDatabase extends _$AppDatabase {
   // Sincronizare
   // ---------------------------------------------------------------------------
 
-  /// Tabelele de alimentație (toate au cheia `id`) se sincronizează generic.
-  List<TableInfo<Table, Object?>> get _nutritionTables =>
-      [foods, foodEntries, bodyWeights, nutritionProfiles];
+  /// Tabelele de alimentație și cardurile proprii (toate au cheia `id`) se
+  /// sincronizează generic.
+  List<TableInfo<Table, Object?>> get _genericTables =>
+      [foods, foodEntries, bodyWeights, nutritionProfiles, ownAccounts];
 
   GeneratedColumn<T> _col<T extends Object>(TableInfo<Table, Object?> t, String name) =>
       t.columnsByName[name]! as GeneratedColumn<T>;
@@ -691,7 +913,7 @@ class AppDatabase extends _$AppDatabase {
   Future<List<List<Object?>>> _nutritionRows(
           Expression<bool> Function(TableInfo<Table, Object?> t) where) async =>
       [
-        for (final t in _nutritionTables)
+        for (final t in _genericTables)
           await (select(t)..where((_) => where(t))).get(),
       ];
 
@@ -700,6 +922,7 @@ class AppDatabase extends _$AppDatabase {
         foodEntries: n[1].cast<FoodEntry>(),
         weights: n[2].cast<BodyWeight>(),
         profiles: n[3].cast<NutritionProfile>(),
+        ownAccounts: n[4].cast<OwnAccount>(),
       );
 
   /// Rândurile modificate pe telefon și netrimise încă.
@@ -722,7 +945,7 @@ class AppDatabase extends _$AppDatabase {
   Future<void> markClean(SyncBundle b) => transaction(() async {
         final n = b.nutritionLists;
         for (var i = 0; i < n.length; i++) {
-          final t = _nutritionTables[i];
+          final t = _genericTables[i];
           for (final r in n[i]) {
             final row = r as dynamic;
             await customUpdate(
@@ -828,7 +1051,7 @@ class AppDatabase extends _$AppDatabase {
         }
         final n = b.nutritionLists;
         for (var i = 0; i < n.length; i++) {
-          final t = _nutritionTables[i];
+          final t = _genericTables[i];
           for (final r in n[i]) {
             final row = r as dynamic;
             final l = await (select(t)
@@ -860,6 +1083,7 @@ class SyncBundle {
   final List<FoodEntry> foodEntries;
   final List<BodyWeight> weights;
   final List<NutritionProfile> profiles;
+  final List<OwnAccount> ownAccounts;
 
   const SyncBundle({
     this.categories = const [],
@@ -870,6 +1094,7 @@ class SyncBundle {
     this.foodEntries = const [],
     this.weights = const [],
     this.profiles = const [],
+    this.ownAccounts = const [],
   });
 
   SyncBundle copyWith({
@@ -877,6 +1102,7 @@ class SyncBundle {
     List<FoodEntry>? foodEntries,
     List<BodyWeight>? weights,
     List<NutritionProfile>? profiles,
+    List<OwnAccount>? ownAccounts,
   }) =>
       SyncBundle(
         categories: categories,
@@ -887,10 +1113,12 @@ class SyncBundle {
         foodEntries: foodEntries ?? this.foodEntries,
         weights: weights ?? this.weights,
         profiles: profiles ?? this.profiles,
+        ownAccounts: ownAccounts ?? this.ownAccounts,
       );
 
-  /// Listele de alimentație, în ordinea `_nutritionTables`.
-  List<List<Object?>> get nutritionLists => [foods, foodEntries, weights, profiles];
+  /// Listele sincronizate generic (alimentație, carduri proprii), în ordinea
+  /// `_genericTables`.
+  List<List<Object?>> get nutritionLists => [foods, foodEntries, weights, profiles, ownAccounts];
 
   bool get isEmpty => length == 0;
 
@@ -902,7 +1130,8 @@ class SyncBundle {
       foods.length +
       foodEntries.length +
       weights.length +
-      profiles.length;
+      profiles.length +
+      ownAccounts.length;
 
   /// Cea mai mare ștampilă de server din pachet.
   int get maxServerStamp {
@@ -937,6 +1166,7 @@ class SyncBundle {
         'foodEntries': [for (final r in foodEntries) r.toJson()],
         'weights': [for (final r in weights) r.toJson()],
         'profiles': [for (final r in profiles) r.toJson()],
+        'ownAccounts': [for (final r in ownAccounts) r.toJson()],
       };
 
   factory SyncBundle.fromJson(Map<String, dynamic> j) => SyncBundle(
@@ -972,6 +1202,10 @@ class SyncBundle {
           for (final r in (j['profiles'] as List? ?? const []))
             NutritionProfile.fromJson(Map<String, dynamic>.from(r as Map))
         ],
+        ownAccounts: [
+          for (final r in (j['ownAccounts'] as List? ?? const []))
+            OwnAccount.fromJson(Map<String, dynamic>.from(r as Map))
+        ],
       );
 }
 
@@ -982,3 +1216,16 @@ String redactedNotificationBody(String text) =>
     'sha1:${sha1.convert(utf8.encode(text))}';
 
 bool isRedactedNotificationBody(String body) => body.startsWith('sha1:');
+
+/// Ce a corectat [AppDatabase.reconcile].
+class ReconcileResult {
+  /// Rânduri dublate scoase (importuri repetate, notificări acoperite de extras).
+  final int duplicates;
+
+  /// Rânduri trecute la „Transfer între conturile tale”.
+  final int ownTransfers;
+
+  const ReconcileResult({this.duplicates = 0, this.ownTransfers = 0});
+
+  bool get isEmpty => duplicates == 0 && ownTransfers == 0;
+}

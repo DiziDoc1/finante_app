@@ -144,6 +144,10 @@ class NotificationParser {
   static final _maibAccount = RegExp(r'c[aă]tre contul\s*(\d{4,})', caseSensitive: false);
   static final _maibToCard = RegExp(r'c[aă]tre cardul', caseSensitive: false);
   static final _maibCard = RegExp(r'[*•]{2,}\s?(\d{4})\b');
+  static final _maibFromCard =
+      RegExp(r'de pe cardul\s*\d{0,6}\s?[*•]{2,}\s?(\d{4})\b', caseSensitive: false);
+  static final _maibToCardNum =
+      RegExp(r'c[aă]tre cardul\s*\d{0,6}\s?[*•]{2,}\s?(\d{4})\b', caseSensitive: false);
 
   ParsedNotification? _parseMaib(String text, DateTime postedAt) {
     final m = _maibSum.firstMatch(text);
@@ -153,7 +157,12 @@ class NotificationParser {
     final currency = _currencyMap[m.group(3)!.toUpperCase()];
     if (value == null || value == 0 || currency == null) return null;
     final rest = m.group(4)!;
-    final card = _maibCard.firstMatch(text)?.group(1);
+    // Cardul propriu (de pe care pleacă sau pe care vin banii) și, pentru
+    // transferuri, celălalt card, dacă notificarea îl numește.
+    final fromCard = _maibFromCard.firstMatch(text)?.group(1);
+    final toCard = _maibToCardNum.firstMatch(text)?.group(1);
+    final cards = [for (final c in _maibCard.allMatches(text)) c.group(1)!];
+    final card = fromCard ?? cards.where((c) => c != toCard).firstOrNull;
 
     if (kind.startsWith('TRANSFER')) {
       final account = _maibAccount.firstMatch(rest)?.group(1);
@@ -161,22 +170,40 @@ class NotificationParser {
           !_maibToCard.hasMatch(rest) &&
           (_incoming.hasMatch(text) ||
               RegExp(r'^\s*pe cardul', caseSensitive: false).hasMatch(rest));
+      // Descrierea e scrisă ca în extras și numește cardurile, ca un
+      // transfer între cardurile proprii să fie recunoscut.
       final String merchant, description;
+      final String? self;
       if (incoming) {
+        self = cards.where((c) => c != fromCard).firstOrNull;
         merchant = 'Transfer primit';
-        description = 'P2P de intrare pe cardul';
+        description = [
+          'P2P de intrare pe cardul',
+          if (self != null) '***$self',
+          if (fromCard != null) 'de pe cardul ***$fromCard',
+        ].join(' ');
       } else if (account != null) {
+        self = card;
         merchant = 'Transfer între conturile tale';
-        description = 'A2A de iesire pe cont $account';
+        description = [
+          'A2A de iesire',
+          if (self != null) 'de pe cardul ***$self',
+          'pe cont $account',
+        ].join(' ');
       } else {
+        self = card;
         merchant = 'Transfer trimis';
-        description = 'P2P de iesire de pe cardul';
+        description = [
+          'P2P de iesire de pe cardul',
+          if (self != null) '***$self',
+          if (toCard != null) 'catre cardul ***$toCard',
+        ].join(' ');
       }
       return ParsedNotification(
         merchant: merchant,
         amount: round2(incoming ? value : -value),
         currency: currency,
-        cardLast4: card,
+        cardLast4: self,
         date: postedAt,
         description: description,
       );

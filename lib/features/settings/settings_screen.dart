@@ -12,6 +12,7 @@ import '../import/notification_bridge.dart';
 import '../update/update_service.dart';
 import '../update/update_ui.dart';
 import 'notifications_section.dart';
+import 'own_accounts_section.dart';
 import 'sync_section.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -38,6 +39,13 @@ class SettingsScreen extends ConsumerWidget {
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.auto_fix_high),
+              title: Text(tr.reconcileTitle),
+              subtitle: Text(tr.reconcileSubtitle),
+              onTap: () => reconcileAllData(context, ref),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.category),
               title: Text(tr.categoriesAndBudgets),
               trailing: const Icon(Icons.chevron_right),
@@ -55,15 +63,16 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ]),
         ),
+        const OwnAccountsSection(),
         const _AiKeySection(),
         if (updatesSupported) const UpdateSection(),
         if (isDesktop)
           SectionCard(
             title: tr.settingsAbout,
             child: FutureBuilder(
-              future: getApplicationSupportDirectory(),
+              future: _dataDir,
               builder: (_, s) => SelectableText(
-                tr.settingsDbPath('${s.data?.path ?? '…'}\\finante.sqlite'),
+                tr.settingsDbPath('${s.data ?? '…'}\\finante.sqlite'),
               ),
             ),
           ),
@@ -71,6 +80,11 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 }
+
+/// Folderul bazei de date, citit o singură dată (în teste nu există, iar
+/// secțiunea arată „…”).
+final Future<String> _dataDir =
+    getApplicationSupportDirectory().then((d) => d.path, onError: (_) => '…');
 
 class _LanguageSection extends ConsumerWidget {
   const _LanguageSection();

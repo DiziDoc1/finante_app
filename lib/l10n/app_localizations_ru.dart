@@ -1550,4 +1550,56 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get updateShowInstaller => 'Открыть папку';
+
+  @override
+  String get ownAccountsTitle => 'Мои карты и счета';
+
+  @override
+  String get ownAccountsHint =>
+      'Деньги, переведённые между ними, — это переводы, а не доходы или расходы. Добавляются сами из выписок.';
+
+  @override
+  String get ownAccountsEmpty =>
+      'Пока нет: импортируйте выписку или добавьте карту.';
+
+  @override
+  String ownCardLabel(Object last4) {
+    return 'Карта •••• $last4';
+  }
+
+  @override
+  String ownAccountLabel(Object number) {
+    return 'Счёт $number';
+  }
+
+  @override
+  String get ownAddCard => 'Добавить карту';
+
+  @override
+  String get ownAddCardHint => 'Последние 4 цифры карты';
+
+  @override
+  String get reconcileTitle => 'Проверить и исправить данные';
+
+  @override
+  String get reconcileSubtitle =>
+      'Убирает дубли и относит переводы между вашими картами к переводам';
+
+  @override
+  String get reconcileNothing => 'Всё в порядке: исправлять нечего.';
+
+  @override
+  String reconcileDone(Object duplicates, Object transfers) {
+    return 'Удалено дублей: $duplicates. Переводов между вашими картами: $transfers.';
+  }
+
+  @override
+  String importDuplicatesRemoved(Object count) {
+    return 'Удалено дублей: $count';
+  }
+
+  @override
+  String importOwnTransfers(Object count) {
+    return 'Переводов между вашими картами: $count';
+  }
 }

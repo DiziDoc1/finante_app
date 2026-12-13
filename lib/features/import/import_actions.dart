@@ -18,7 +18,7 @@ Future<void> pickAndImportStatement(BuildContext context, WidgetRef ref) async {
   if (files.isEmpty || !context.mounted) return;
 
   final importer = ref.read(importServiceProvider);
-  var added = 0, skipped = 0, merged = 0;
+  var added = 0, skipped = 0, merged = 0, duplicates = 0, ownTransfers = 0;
   DateTime? newest; // ultima zi acoperită de extrasele importate
   final messages = <String>[];
   showDialog<void>(
@@ -40,6 +40,8 @@ Future<void> pickAndImportStatement(BuildContext context, WidgetRef ref) async {
         added += r.added;
         skipped += r.skippedDuplicates;
         merged += r.mergedWithNotifications;
+        duplicates += r.duplicatesRemoved;
+        ownTransfers += r.ownTransfers;
         final period = r.periodStart != null && r.periodEnd != null
             ? '${dateShort(r.periodStart!)} – ${dateShort(r.periodEnd!)}'
             : f.name;
@@ -75,6 +77,8 @@ Future<void> pickAndImportStatement(BuildContext context, WidgetRef ref) async {
             Text(tr.importNew(added)),
             Text(tr.importSkipped(skipped)),
             if (merged > 0) Text(tr.importMerged(merged)),
+            if (duplicates > 0) Text(tr.importDuplicatesRemoved(duplicates)),
+            if (ownTransfers > 0) Text(tr.importOwnTransfers(ownTransfers)),
             if (newest != null) ...[
               const SizedBox(height: 8),
               Text(tr.movedToMonth(monthYear(newest)),

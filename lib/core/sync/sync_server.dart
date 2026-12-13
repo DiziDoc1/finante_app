@@ -305,9 +305,29 @@ class SyncServer {
     final body = jsonDecode(await req.readAsString()) as Map<String, dynamic>;
     final bundle = SyncBundle.fromJson(body);
     final applied = await db.applyRemote(bundle);
+    await _reconcileAfterPush(bundle);
     lastSyncAt = DateTime.now();
     lastClient = await _deviceName(req);
     return _json({'ok': true, 'received': bundle.length, 'applied': applied});
+  }
+
+  /// Notificările și importurile venite de pe telefon pot dubla rânduri deja
+  /// importate pe PC sau pot fi capete ale unui transfer între cardurile
+  /// proprii: se corectează aici, iar telefonul primește corecturile la pull.
+  Future<void> _reconcileAfterPush(SyncBundle b) async {
+    if (b.transactions.isEmpty && b.ownAccounts.isEmpty) return;
+    DateTime? from, to;
+    if (b.ownAccounts.isEmpty) {
+      for (final t in b.transactions) {
+        if (from == null || t.date.isBefore(from)) from = t.date;
+        if (to == null || t.date.isAfter(to)) to = t.date;
+      }
+    }
+    try {
+      await db.reconcile(from: from, to: to);
+    } catch (e) {
+      stderr.writeln('Corectarea după sincronizare a eșuat: $e');
+    }
   }
 
   Future<Response> _pull(Request req) async {

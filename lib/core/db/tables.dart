@@ -197,3 +197,14 @@ class NutritionProfiles extends Table with SyncColumns {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// Cardurile și conturile utilizatorului (id = `card:1234` / `acct:2250…`).
+/// Banii mutați între ele sunt transferuri proprii, nu venituri.
+@DataClassName('OwnAccount')
+class OwnAccounts extends Table with SyncColumns {
+  TextColumn get id => text()();
+  TextColumn get label => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

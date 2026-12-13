@@ -57,8 +57,14 @@ aplicația nu animă nimic.
 ### Finanțe
 - Importă extrase **maib PDF** (mai multe luni deodată, fără dubluri).
 - Citește notificările de plată pe Android (Google Wallet și aplicația maib: „Achitare cu
-  succes în sumă de…”, „Transferul în sumă de…”). La importul extrasului, plățile din
-  notificări sunt potrivite automat cu rândurile din extras.
+  succes în sumă de…”, „Transferul în sumă de…”). La importul extrasului, plățile și
+  transferurile din notificări sunt înlocuite cu rândurile din extras (aceeași sumă și
+  același semn, același card). O notificare venită după ce extrasul e importat nu mai
+  adaugă nimic, iar aceeași plată anunțată de Google Wallet și de maib apare o singură dată.
+- **Analiză după import:** după fiecare extras (și pe PC, după fiecare sincronizare)
+  aplicația scoate dublurile rămase și recunoaște transferurile între cardurile tale.
+  Butonul *Setări → Date → Verifică și corectează datele* face același lucru pe tot
+  istoricul.
   Necesită **Acces la notificări** (Setări → Notificări bancare → Permite). Dacă Android
   arată „Setare restricționată”: Setări → Aplicații → Finanțe → ⋮ → „Permite setările
   restricționate”, apoi din nou Permite. După ce dai accesul, aplicația preia și
@@ -72,7 +78,12 @@ aplicația nu animă nimic.
   tranzacțiilor de acel tip pentru luna aleasă. Pe telefon, gestul Înapoi duce la Panou.
 - **Venituri:** Salariu, Transferuri primite (P2P, MIA) și alte venituri (cashback).
   Mutările între conturile tale (A2A) nu sunt nici venit, nici cheltuială; banii trimiși
-  altor persoane apar separat. Panoul arată „Din venituri” (cât s-a cheltuit, cât s-a
+  altor persoane apar separat.
+  **Cardurile și conturile tale** (Setări) se învață din extrase și se pot corecta: un
+  transfer pe/de pe unul dintre ele (de ex. „către cardul ***6895” sau o ieșire de pe un
+  card și o intrare de aceeași sumă pe altul, la cel mult 2 zile) e trecut la „Transfer
+  între conturile tale”, nu la venituri. Un transfer returnat pe același card nu e atins;
+  o categorie aleasă manual nu se schimbă. Panoul arată „Din venituri” (cât s-a cheltuit, cât s-a
   trimis, cât a rămas și pe ce categorii s-au dus banii), iar Statistici graficul
   „Venituri și cheltuieli” pe luni.
 - Categorii: Sport, Automobil (Combustibil, Piese/Accesorii, Service), Produse,

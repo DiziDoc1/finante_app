@@ -6083,6 +6083,418 @@ class NutritionProfilesCompanion extends UpdateCompanion<NutritionProfile> {
   }
 }
 
+class $OwnAccountsTable extends OwnAccounts
+    with TableInfo<$OwnAccountsTable, OwnAccount> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OwnAccountsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _serverUpdatedAtMeta = const VerificationMeta(
+    'serverUpdatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> serverUpdatedAt = GeneratedColumn<int>(
+    'server_updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
+  @override
+  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
+    'dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    updatedAt,
+    serverUpdatedAt,
+    dirty,
+    deleted,
+    id,
+    label,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'own_accounts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OwnAccount> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('server_updated_at')) {
+      context.handle(
+        _serverUpdatedAtMeta,
+        serverUpdatedAt.isAcceptableOrUnknown(
+          data['server_updated_at']!,
+          _serverUpdatedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('dirty')) {
+      context.handle(
+        _dirtyMeta,
+        dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta),
+      );
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  OwnAccount map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OwnAccount(
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      serverUpdatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}server_updated_at'],
+      )!,
+      dirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}dirty'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      ),
+    );
+  }
+
+  @override
+  $OwnAccountsTable createAlias(String alias) {
+    return $OwnAccountsTable(attachedDatabase, alias);
+  }
+}
+
+class OwnAccount extends DataClass implements Insertable<OwnAccount> {
+  final int updatedAt;
+  final int serverUpdatedAt;
+  final bool dirty;
+  final bool deleted;
+  final String id;
+  final String? label;
+  const OwnAccount({
+    required this.updatedAt,
+    required this.serverUpdatedAt,
+    required this.dirty,
+    required this.deleted,
+    required this.id,
+    this.label,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['updated_at'] = Variable<int>(updatedAt);
+    map['server_updated_at'] = Variable<int>(serverUpdatedAt);
+    map['dirty'] = Variable<bool>(dirty);
+    map['deleted'] = Variable<bool>(deleted);
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || label != null) {
+      map['label'] = Variable<String>(label);
+    }
+    return map;
+  }
+
+  OwnAccountsCompanion toCompanion(bool nullToAbsent) {
+    return OwnAccountsCompanion(
+      updatedAt: Value(updatedAt),
+      serverUpdatedAt: Value(serverUpdatedAt),
+      dirty: Value(dirty),
+      deleted: Value(deleted),
+      id: Value(id),
+      label: label == null && nullToAbsent
+          ? const Value.absent()
+          : Value(label),
+    );
+  }
+
+  factory OwnAccount.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OwnAccount(
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      serverUpdatedAt: serializer.fromJson<int>(json['serverUpdatedAt']),
+      dirty: serializer.fromJson<bool>(json['dirty']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      id: serializer.fromJson<String>(json['id']),
+      label: serializer.fromJson<String?>(json['label']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'serverUpdatedAt': serializer.toJson<int>(serverUpdatedAt),
+      'dirty': serializer.toJson<bool>(dirty),
+      'deleted': serializer.toJson<bool>(deleted),
+      'id': serializer.toJson<String>(id),
+      'label': serializer.toJson<String?>(label),
+    };
+  }
+
+  OwnAccount copyWith({
+    int? updatedAt,
+    int? serverUpdatedAt,
+    bool? dirty,
+    bool? deleted,
+    String? id,
+    Value<String?> label = const Value.absent(),
+  }) => OwnAccount(
+    updatedAt: updatedAt ?? this.updatedAt,
+    serverUpdatedAt: serverUpdatedAt ?? this.serverUpdatedAt,
+    dirty: dirty ?? this.dirty,
+    deleted: deleted ?? this.deleted,
+    id: id ?? this.id,
+    label: label.present ? label.value : this.label,
+  );
+  OwnAccount copyWithCompanion(OwnAccountsCompanion data) {
+    return OwnAccount(
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      serverUpdatedAt: data.serverUpdatedAt.present
+          ? data.serverUpdatedAt.value
+          : this.serverUpdatedAt,
+      dirty: data.dirty.present ? data.dirty.value : this.dirty,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      id: data.id.present ? data.id.value : this.id,
+      label: data.label.present ? data.label.value : this.label,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OwnAccount(')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('serverUpdatedAt: $serverUpdatedAt, ')
+          ..write('dirty: $dirty, ')
+          ..write('deleted: $deleted, ')
+          ..write('id: $id, ')
+          ..write('label: $label')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(updatedAt, serverUpdatedAt, dirty, deleted, id, label);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OwnAccount &&
+          other.updatedAt == this.updatedAt &&
+          other.serverUpdatedAt == this.serverUpdatedAt &&
+          other.dirty == this.dirty &&
+          other.deleted == this.deleted &&
+          other.id == this.id &&
+          other.label == this.label);
+}
+
+class OwnAccountsCompanion extends UpdateCompanion<OwnAccount> {
+  final Value<int> updatedAt;
+  final Value<int> serverUpdatedAt;
+  final Value<bool> dirty;
+  final Value<bool> deleted;
+  final Value<String> id;
+  final Value<String?> label;
+  final Value<int> rowid;
+  const OwnAccountsCompanion({
+    this.updatedAt = const Value.absent(),
+    this.serverUpdatedAt = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.id = const Value.absent(),
+    this.label = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OwnAccountsCompanion.insert({
+    required int updatedAt,
+    this.serverUpdatedAt = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.deleted = const Value.absent(),
+    required String id,
+    this.label = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : updatedAt = Value(updatedAt),
+       id = Value(id);
+  static Insertable<OwnAccount> custom({
+    Expression<int>? updatedAt,
+    Expression<int>? serverUpdatedAt,
+    Expression<bool>? dirty,
+    Expression<bool>? deleted,
+    Expression<String>? id,
+    Expression<String>? label,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (serverUpdatedAt != null) 'server_updated_at': serverUpdatedAt,
+      if (dirty != null) 'dirty': dirty,
+      if (deleted != null) 'deleted': deleted,
+      if (id != null) 'id': id,
+      if (label != null) 'label': label,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OwnAccountsCompanion copyWith({
+    Value<int>? updatedAt,
+    Value<int>? serverUpdatedAt,
+    Value<bool>? dirty,
+    Value<bool>? deleted,
+    Value<String>? id,
+    Value<String?>? label,
+    Value<int>? rowid,
+  }) {
+    return OwnAccountsCompanion(
+      updatedAt: updatedAt ?? this.updatedAt,
+      serverUpdatedAt: serverUpdatedAt ?? this.serverUpdatedAt,
+      dirty: dirty ?? this.dirty,
+      deleted: deleted ?? this.deleted,
+      id: id ?? this.id,
+      label: label ?? this.label,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (serverUpdatedAt.present) {
+      map['server_updated_at'] = Variable<int>(serverUpdatedAt.value);
+    }
+    if (dirty.present) {
+      map['dirty'] = Variable<bool>(dirty.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OwnAccountsCompanion(')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('serverUpdatedAt: $serverUpdatedAt, ')
+          ..write('dirty: $dirty, ')
+          ..write('deleted: $deleted, ')
+          ..write('id: $id, ')
+          ..write('label: $label, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6099,6 +6511,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $BodyWeightsTable bodyWeights = $BodyWeightsTable(this);
   late final $NutritionProfilesTable nutritionProfiles =
       $NutritionProfilesTable(this);
+  late final $OwnAccountsTable ownAccounts = $OwnAccountsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -6114,6 +6527,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     foodEntries,
     bodyWeights,
     nutritionProfiles,
+    ownAccounts,
   ];
 }
 
@@ -9158,6 +9572,236 @@ typedef $$NutritionProfilesTableProcessedTableManager =
       NutritionProfile,
       PrefetchHooks Function()
     >;
+typedef $$OwnAccountsTableCreateCompanionBuilder =
+    OwnAccountsCompanion Function({
+      required int updatedAt,
+      Value<int> serverUpdatedAt,
+      Value<bool> dirty,
+      Value<bool> deleted,
+      required String id,
+      Value<String?> label,
+      Value<int> rowid,
+    });
+typedef $$OwnAccountsTableUpdateCompanionBuilder =
+    OwnAccountsCompanion Function({
+      Value<int> updatedAt,
+      Value<int> serverUpdatedAt,
+      Value<bool> dirty,
+      Value<bool> deleted,
+      Value<String> id,
+      Value<String?> label,
+      Value<int> rowid,
+    });
+
+class $$OwnAccountsTableFilterComposer
+    extends Composer<_$AppDatabase, $OwnAccountsTable> {
+  $$OwnAccountsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OwnAccountsTableOrderingComposer
+    extends Composer<_$AppDatabase, $OwnAccountsTable> {
+  $$OwnAccountsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OwnAccountsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OwnAccountsTable> {
+  $$OwnAccountsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get serverUpdatedAt => $composableBuilder(
+    column: $table.serverUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get dirty =>
+      $composableBuilder(column: $table.dirty, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+}
+
+class $$OwnAccountsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OwnAccountsTable,
+          OwnAccount,
+          $$OwnAccountsTableFilterComposer,
+          $$OwnAccountsTableOrderingComposer,
+          $$OwnAccountsTableAnnotationComposer,
+          $$OwnAccountsTableCreateCompanionBuilder,
+          $$OwnAccountsTableUpdateCompanionBuilder,
+          (
+            OwnAccount,
+            BaseReferences<_$AppDatabase, $OwnAccountsTable, OwnAccount>,
+          ),
+          OwnAccount,
+          PrefetchHooks Function()
+        > {
+  $$OwnAccountsTableTableManager(_$AppDatabase db, $OwnAccountsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OwnAccountsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OwnAccountsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OwnAccountsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> serverUpdatedAt = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String?> label = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OwnAccountsCompanion(
+                updatedAt: updatedAt,
+                serverUpdatedAt: serverUpdatedAt,
+                dirty: dirty,
+                deleted: deleted,
+                id: id,
+                label: label,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int updatedAt,
+                Value<int> serverUpdatedAt = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                required String id,
+                Value<String?> label = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OwnAccountsCompanion.insert(
+                updatedAt: updatedAt,
+                serverUpdatedAt: serverUpdatedAt,
+                dirty: dirty,
+                deleted: deleted,
+                id: id,
+                label: label,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OwnAccountsTable, OwnAccount>(table),
+                  BaseReferences<_$AppDatabase, $OwnAccountsTable, OwnAccount>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OwnAccountsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OwnAccountsTable,
+      OwnAccount,
+      $$OwnAccountsTableFilterComposer,
+      $$OwnAccountsTableOrderingComposer,
+      $$OwnAccountsTableAnnotationComposer,
+      $$OwnAccountsTableCreateCompanionBuilder,
+      $$OwnAccountsTableUpdateCompanionBuilder,
+      (
+        OwnAccount,
+        BaseReferences<_$AppDatabase, $OwnAccountsTable, OwnAccount>,
+      ),
+      OwnAccount,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -9182,4 +9826,6 @@ class $AppDatabaseManager {
       $$BodyWeightsTableTableManager(_db, _db.bodyWeights);
   $$NutritionProfilesTableTableManager get nutritionProfiles =>
       $$NutritionProfilesTableTableManager(_db, _db.nutritionProfiles);
+  $$OwnAccountsTableTableManager get ownAccounts =>
+      $$OwnAccountsTableTableManager(_db, _db.ownAccounts);
 }

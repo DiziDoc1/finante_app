@@ -2605,6 +2605,84 @@ abstract class AppLocalizations {
   /// In ro, this message translates to:
   /// **'Deschide folderul'**
   String get updateShowInstaller;
+
+  /// No description provided for @ownAccountsTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Cardurile și conturile mele'**
+  String get ownAccountsTitle;
+
+  /// No description provided for @ownAccountsHint.
+  ///
+  /// In ro, this message translates to:
+  /// **'Banii mutați între ele sunt transferuri, nu venituri sau cheltuieli. Se adaugă singure din extrase.'**
+  String get ownAccountsHint;
+
+  /// No description provided for @ownAccountsEmpty.
+  ///
+  /// In ro, this message translates to:
+  /// **'Încă niciunul: importă un extras sau adaugă un card.'**
+  String get ownAccountsEmpty;
+
+  /// No description provided for @ownCardLabel.
+  ///
+  /// In ro, this message translates to:
+  /// **'Card •••• {last4}'**
+  String ownCardLabel(Object last4);
+
+  /// No description provided for @ownAccountLabel.
+  ///
+  /// In ro, this message translates to:
+  /// **'Cont {number}'**
+  String ownAccountLabel(Object number);
+
+  /// No description provided for @ownAddCard.
+  ///
+  /// In ro, this message translates to:
+  /// **'Adaugă card'**
+  String get ownAddCard;
+
+  /// No description provided for @ownAddCardHint.
+  ///
+  /// In ro, this message translates to:
+  /// **'Ultimele 4 cifre ale cardului'**
+  String get ownAddCardHint;
+
+  /// No description provided for @reconcileTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Verifică și corectează datele'**
+  String get reconcileTitle;
+
+  /// No description provided for @reconcileSubtitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Scoate dublurile și pune transferurile între cardurile tale la Transferuri'**
+  String get reconcileSubtitle;
+
+  /// No description provided for @reconcileNothing.
+  ///
+  /// In ro, this message translates to:
+  /// **'Totul e în ordine: nimic de corectat.'**
+  String get reconcileNothing;
+
+  /// No description provided for @reconcileDone.
+  ///
+  /// In ro, this message translates to:
+  /// **'Dubluri scoase: {duplicates}. Transferuri între cardurile tale: {transfers}.'**
+  String reconcileDone(Object duplicates, Object transfers);
+
+  /// No description provided for @importDuplicatesRemoved.
+  ///
+  /// In ro, this message translates to:
+  /// **'Dubluri scoase: {count}'**
+  String importDuplicatesRemoved(Object count);
+
+  /// No description provided for @importOwnTransfers.
+  ///
+  /// In ro, this message translates to:
+  /// **'Transferuri între cardurile tale: {count}'**
+  String importOwnTransfers(Object count);
 }
 
 class _AppLocalizationsDelegate

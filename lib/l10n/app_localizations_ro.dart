@@ -1553,4 +1553,56 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get updateShowInstaller => 'Deschide folderul';
+
+  @override
+  String get ownAccountsTitle => 'Cardurile și conturile mele';
+
+  @override
+  String get ownAccountsHint =>
+      'Banii mutați între ele sunt transferuri, nu venituri sau cheltuieli. Se adaugă singure din extrase.';
+
+  @override
+  String get ownAccountsEmpty =>
+      'Încă niciunul: importă un extras sau adaugă un card.';
+
+  @override
+  String ownCardLabel(Object last4) {
+    return 'Card •••• $last4';
+  }
+
+  @override
+  String ownAccountLabel(Object number) {
+    return 'Cont $number';
+  }
+
+  @override
+  String get ownAddCard => 'Adaugă card';
+
+  @override
+  String get ownAddCardHint => 'Ultimele 4 cifre ale cardului';
+
+  @override
+  String get reconcileTitle => 'Verifică și corectează datele';
+
+  @override
+  String get reconcileSubtitle =>
+      'Scoate dublurile și pune transferurile între cardurile tale la Transferuri';
+
+  @override
+  String get reconcileNothing => 'Totul e în ordine: nimic de corectat.';
+
+  @override
+  String reconcileDone(Object duplicates, Object transfers) {
+    return 'Dubluri scoase: $duplicates. Transferuri între cardurile tale: $transfers.';
+  }
+
+  @override
+  String importDuplicatesRemoved(Object count) {
+    return 'Dubluri scoase: $count';
+  }
+
+  @override
+  String importOwnTransfers(Object count) {
+    return 'Transferuri între cardurile tale: $count';
+  }
 }

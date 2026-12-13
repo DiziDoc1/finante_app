@@ -416,5 +416,18 @@
   "hubLeftFromIncome": "Left from income: {amount}",
   "updateManualTitle": "Install the update manually",
   "updateManualBody": "The version on this PC is not signed like the update (for example, a test build), so it is not installed automatically. The installer is downloaded: open the folder and run the selected file. If Windows blocks it, download it from the release page.",
-  "updateShowInstaller": "Open folder"
+  "updateShowInstaller": "Open folder",
+  "ownAccountsTitle": "My cards and accounts",
+  "ownAccountsHint": "Money moved between them is a transfer, not income or spending. They are added from your statements automatically.",
+  "ownAccountsEmpty": "None yet: import a statement or add a card.",
+  "ownCardLabel": "Card •••• {last4}",
+  "ownAccountLabel": "Account {number}",
+  "ownAddCard": "Add card",
+  "ownAddCardHint": "Last 4 digits of the card",
+  "reconcileTitle": "Check and fix the data",
+  "reconcileSubtitle": "Removes duplicates and files transfers between your cards as transfers",
+  "reconcileNothing": "All good: nothing to fix.",
+  "reconcileDone": "Duplicates removed: {duplicates}. Transfers between your cards: {transfers}.",
+  "importDuplicatesRemoved": "Duplicates removed: {count}",
+  "importOwnTransfers": "Transfers between your cards: {count}"
 }

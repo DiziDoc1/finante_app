@@ -1551,4 +1551,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateShowInstaller => 'Open folder';
+
+  @override
+  String get ownAccountsTitle => 'My cards and accounts';
+
+  @override
+  String get ownAccountsHint =>
+      'Money moved between them is a transfer, not income or spending. They are added from your statements automatically.';
+
+  @override
+  String get ownAccountsEmpty => 'None yet: import a statement or add a card.';
+
+  @override
+  String ownCardLabel(Object last4) {
+    return 'Card •••• $last4';
+  }
+
+  @override
+  String ownAccountLabel(Object number) {
+    return 'Account $number';
+  }
+
+  @override
+  String get ownAddCard => 'Add card';
+
+  @override
+  String get ownAddCardHint => 'Last 4 digits of the card';
+
+  @override
+  String get reconcileTitle => 'Check and fix the data';
+
+  @override
+  String get reconcileSubtitle =>
+      'Removes duplicates and files transfers between your cards as transfers';
+
+  @override
+  String get reconcileNothing => 'All good: nothing to fix.';
+
+  @override
+  String reconcileDone(Object duplicates, Object transfers) {
+    return 'Duplicates removed: $duplicates. Transfers between your cards: $transfers.';
+  }
+
+  @override
+  String importDuplicatesRemoved(Object count) {
+    return 'Duplicates removed: $count';
+  }
+
+  @override
+  String importOwnTransfers(Object count) {
+    return 'Transfers between your cards: $count';
+  }
 }
