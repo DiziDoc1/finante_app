@@ -1557,7 +1557,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ownAccountsHint =>
-      'Money moved between them is a transfer, not income or spending. They are added from your statements automatically.';
+      'Money moved between them is a transfer, not income or spending. They are added from your statements automatically. Payments with other cards (e.g. Revolut) are not counted.';
 
   @override
   String get ownAccountsEmpty => 'None yet: import a statement or add a card.';
@@ -1601,5 +1601,29 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String importOwnTransfers(Object count) {
     return 'Transfers between your cards: $count';
+  }
+
+  @override
+  String get foreignCardsTitle => 'Other cards (not counted)';
+
+  @override
+  String get foreignCardsHint =>
+      'Payments with these cards, seen in notifications, are not counted as spending. Tap one if it is yours after all.';
+
+  @override
+  String foreignCardAcceptTitle(Object last4) {
+    return 'Is card •••• $last4 yours?';
+  }
+
+  @override
+  String get foreignCardAcceptBody =>
+      'It joins your cards and its payments are counted again.';
+
+  @override
+  String get foreignCardAccept => 'It\'s mine';
+
+  @override
+  String reconcileForeign(Object count) {
+    return 'Payments with other cards removed: $count';
   }
 }

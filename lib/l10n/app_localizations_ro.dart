@@ -1559,7 +1559,7 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get ownAccountsHint =>
-      'Banii mutați între ele sunt transferuri, nu venituri sau cheltuieli. Se adaugă singure din extrase.';
+      'Banii mutați între ele sunt transferuri, nu venituri sau cheltuieli. Se adaugă singure din extrase. Plățile cu alte carduri (de ex. Revolut) nu se socotesc.';
 
   @override
   String get ownAccountsEmpty =>
@@ -1604,5 +1604,29 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String importOwnTransfers(Object count) {
     return 'Transferuri între cardurile tale: $count';
+  }
+
+  @override
+  String get foreignCardsTitle => 'Alte carduri (nu se socotesc)';
+
+  @override
+  String get foreignCardsHint =>
+      'Plățile cu aceste carduri, văzute în notificări, nu intră în cheltuieli. Atinge unul dacă e totuși al tău.';
+
+  @override
+  String foreignCardAcceptTitle(Object last4) {
+    return 'Cardul •••• $last4 e al tău?';
+  }
+
+  @override
+  String get foreignCardAcceptBody =>
+      'Intră în lista cardurilor tale, iar plățile lui vor fi socotite din nou.';
+
+  @override
+  String get foreignCardAccept => 'E al meu';
+
+  @override
+  String reconcileForeign(Object count) {
+    return 'Plăți cu alte carduri scoase: $count';
   }
 }

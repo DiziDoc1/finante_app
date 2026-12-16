@@ -194,7 +194,25 @@ class ImportService {
     final isLocal = parsed.currency == 'MDL';
     final rate = approxRatesToMdl[parsed.currency] ?? 1.0;
     final amountMdl = round2(parsed.amount * rate);
+    // Aplicația maib anunță doar cardurile maib ale utilizatorului: cardul ei
+    // e al lui (nu revine unul scos de el din listă).
+    if (packageName.startsWith('md.maib') && parsed.cardLast4 != null) {
+      await db.learnOwnAccounts({cardEnd(parsed.cardLast4!)});
+    }
     final own = await db.ownEndpoints();
+
+    // Plățile cu alte carduri (de ex. Revolut adăugat în Google Wallet) nu se
+    // socotesc. Aplicația maib anunță doar cardurile maib, deci ale tale.
+    if (!packageName.startsWith('md.maib') && AppDatabase.isForeignCard(parsed.cardLast4, own)) {
+      await db.noteForeignCard(parsed.cardLast4!);
+      await db.logNotification(RawNotificationsCompanion.insert(
+          packageName: packageName,
+          title: '',
+          body: redactedNotificationBody(text),
+          postedAt: posted,
+          status: 'ignored'));
+      return null;
+    }
 
     // Aceeași plată poate genera notificări și de la Google Wallet și de la
     // maib: dacă există deja una cu aceeași sumă, același semn și același

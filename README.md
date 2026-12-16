@@ -83,7 +83,10 @@ aplicația nu animă nimic.
   transfer pe/de pe unul dintre ele (de ex. „către cardul ***6895” sau o ieșire de pe un
   card și o intrare de aceeași sumă pe altul, la cel mult 2 zile) e trecut la „Transfer
   între conturile tale”, nu la venituri. Un transfer returnat pe același card nu e atins;
-  o categorie aleasă manual nu se schimbă. Panoul arată „Din venituri” (cât s-a cheltuit, cât s-a
+  o categorie aleasă manual nu se schimbă.
+  **Alte carduri** (de ex. un card Revolut adăugat în Google Wallet): plățile lor nu se
+  socotesc. Cardurile anunțate de aplicația maib intră singure în listă. Cardurile ignorate
+  apar în Setări, unde „E al meu” le trece la cardurile tale și readuce plățile lor. Panoul arată „Din venituri” (cât s-a cheltuit, cât s-a
   trimis, cât a rămas și pe ce categorii s-au dus banii), iar Statistici graficul
   „Venituri și cheltuieli” pe luni.
 - Categorii: Sport, Automobil (Combustibil, Piese/Accesorii, Service), Produse,

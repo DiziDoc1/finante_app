@@ -418,7 +418,7 @@
   "updateManualBody": "The version on this PC is not signed like the update (for example, a test build), so it is not installed automatically. The installer is downloaded: open the folder and run the selected file. If Windows blocks it, download it from the release page.",
   "updateShowInstaller": "Open folder",
   "ownAccountsTitle": "My cards and accounts",
-  "ownAccountsHint": "Money moved between them is a transfer, not income or spending. They are added from your statements automatically.",
+  "ownAccountsHint": "Money moved between them is a transfer, not income or spending. They are added from your statements automatically. Payments with other cards (e.g. Revolut) are not counted.",
   "ownAccountsEmpty": "None yet: import a statement or add a card.",
   "ownCardLabel": "Card •••• {last4}",
   "ownAccountLabel": "Account {number}",
@@ -429,5 +429,11 @@
   "reconcileNothing": "All good: nothing to fix.",
   "reconcileDone": "Duplicates removed: {duplicates}. Transfers between your cards: {transfers}.",
   "importDuplicatesRemoved": "Duplicates removed: {count}",
-  "importOwnTransfers": "Transfers between your cards: {count}"
+  "importOwnTransfers": "Transfers between your cards: {count}",
+  "foreignCardsTitle": "Other cards (not counted)",
+  "foreignCardsHint": "Payments with these cards, seen in notifications, are not counted as spending. Tap one if it is yours after all.",
+  "foreignCardAcceptTitle": "Is card •••• {last4} yours?",
+  "foreignCardAcceptBody": "It joins your cards and its payments are counted again.",
+  "foreignCardAccept": "It's mine",
+  "reconcileForeign": "Payments with other cards removed: {count}"
 }

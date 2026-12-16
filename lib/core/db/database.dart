@@ -79,7 +79,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -110,8 +110,10 @@ class AppDatabase extends _$AppDatabase {
           if (from < 6) {
             await m.createTable(ownAccounts);
             await seedOwnAccountsFromStatements();
-            await reconcile();
           }
+          // v7: plățile cu alte carduri (de ex. Revolut prin Google Wallet)
+          // nu se socotesc; analiza curăță și ce a rămas din versiunile vechi.
+          if (from < 7) await reconcile();
         },
       );
 
@@ -550,11 +552,87 @@ class AppDatabase extends _$AppDatabase {
   /// de extras, transferuri între conturile proprii. Fără interval = tot.
   Future<ReconcileResult> reconcile({DateTime? from, DateTime? to}) =>
       transaction(() async {
+        final foreign = await removeForeignCardNotifications();
         final dups = await collapseDuplicateImports();
         final merged = await mergeLeftoverNotifications(from: from, to: to);
         final own = await reconcileOwnTransfers(from: from, to: to);
-        return ReconcileResult(duplicates: dups + merged, ownTransfers: own);
+        return ReconcileResult(
+            duplicates: dups + merged, ownTransfers: own, foreignRemoved: foreign);
       });
+
+  // Alte carduri (de ex. Revolut plătit prin Google Wallet): nu se socotesc.
+
+  static const _foreignKey = 'foreign_cards';
+
+  /// Cardurile străine văzute în notificări, fiecare cu rândurile scoase din
+  /// cauza lui (ca să poată fi readuse dacă utilizatorul spune că e al lui).
+  Stream<Map<String, List<String>>> watchForeignCards() =>
+      watchValue(_foreignKey).map(_decodeForeign);
+
+  Future<Map<String, List<String>>> foreignCards() async =>
+      _decodeForeign(await getValue(_foreignKey));
+
+  static Map<String, List<String>> _decodeForeign(String? raw) => raw == null
+      ? {}
+      : {
+          for (final e in (jsonDecode(raw) as Map).entries)
+            e.key as String: [for (final x in e.value as List) x as String]
+        };
+
+  /// Notează cardul [last4] ca străin (și rândul [removedId] scos din cauza lui).
+  Future<void> noteForeignCard(String last4, [String? removedId]) async {
+    final m = await foreignCards();
+    final ids = m.putIfAbsent(last4, () => []);
+    if (removedId != null && !ids.contains(removedId)) ids.add(removedId);
+    await setValue(_foreignKey, jsonEncode(m));
+  }
+
+  /// O plată cu un card care nu e în lista cardurilor proprii (când lista
+  /// are cel puțin un card) nu se socotește.
+  static bool isForeignCard(String? last4, Set<Endpoint> own) =>
+      last4 != null &&
+      own.any((e) => e.startsWith('card:')) &&
+      !own.contains(cardEnd(last4));
+
+  /// Scoate plățile din notificări făcute cu alte carduri. Transferurile maib
+  /// și categoriile alese manual rămân.
+  Future<int> removeForeignCardNotifications() async {
+    final own = await ownEndpoints();
+    if (!own.any((e) => e.startsWith('card:'))) return 0;
+    final rows = await (select(transactions)
+          ..where((t) =>
+              t.deleted.equals(false) &
+              t.source.equals('notification') &
+              t.categoryLocked.equals(false) &
+              t.cardLast4.isNotNull()))
+        .get();
+    var removed = 0;
+    for (final r in rows) {
+      if (!isForeignCard(r.cardLast4, own)) continue;
+      final f = matchForm(r.description);
+      if (f.startsWith('P2P ') || f.startsWith('A2A ')) continue;
+      await deleteTransaction(r);
+      await noteForeignCard(r.cardLast4!, r.id);
+      removed++;
+    }
+    return removed;
+  }
+
+  /// Utilizatorul spune că [last4] e cardul lui: intră în listă, iar plățile
+  /// scoase din cauza lui revin.
+  Future<void> acceptForeignCard(String last4) async {
+    final m = await foreignCards();
+    final ids = m.remove(last4) ?? const <String>[];
+    await setOwnAccount(cardEnd(last4), own: true);
+    for (final id in ids) {
+      final r = await (select(transactions)..where((t) => t.id.equals(id))).getSingleOrNull();
+      if (r != null && r.deleted) {
+        await saveTransaction(r.toCompanion(false).copyWith(deleted: const Value(false)));
+      }
+    }
+    await setValue(_foreignKey, m.isEmpty ? null : jsonEncode(m));
+    await reconcileOwnTransfers();
+  }
 
   // ---------------------------------------------------------------------------
   // Tranzacții
@@ -1225,7 +1303,10 @@ class ReconcileResult {
   /// Rânduri trecute la „Transfer între conturile tale”.
   final int ownTransfers;
 
-  const ReconcileResult({this.duplicates = 0, this.ownTransfers = 0});
+  /// Plăți din notificări făcute cu alte carduri, scoase din socoteală.
+  final int foreignRemoved;
 
-  bool get isEmpty => duplicates == 0 && ownTransfers == 0;
+  const ReconcileResult({this.duplicates = 0, this.ownTransfers = 0, this.foreignRemoved = 0});
+
+  bool get isEmpty => duplicates == 0 && ownTransfers == 0 && foreignRemoved == 0;
 }

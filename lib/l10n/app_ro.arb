@@ -523,7 +523,7 @@
   "updateManualBody": "Versiunea de pe acest PC nu e semnată la fel ca actualizarea (de exemplu, e o versiune de test), așa că nu o instalez automat. Installerul e descărcat: deschide folderul și rulează fișierul selectat. Dacă Windows îl blochează, descarcă-l de pe pagina de release.",
   "updateShowInstaller": "Deschide folderul",
   "ownAccountsTitle": "Cardurile și conturile mele",
-  "ownAccountsHint": "Banii mutați între ele sunt transferuri, nu venituri sau cheltuieli. Se adaugă singure din extrase.",
+  "ownAccountsHint": "Banii mutați între ele sunt transferuri, nu venituri sau cheltuieli. Se adaugă singure din extrase. Plățile cu alte carduri (de ex. Revolut) nu se socotesc.",
   "ownAccountsEmpty": "Încă niciunul: importă un extras sau adaugă un card.",
   "ownCardLabel": "Card •••• {last4}",
   "@ownCardLabel": {"placeholders": {"last4": {}}},
@@ -539,5 +539,13 @@
   "importDuplicatesRemoved": "Dubluri scoase: {count}",
   "@importDuplicatesRemoved": {"placeholders": {"count": {}}},
   "importOwnTransfers": "Transferuri între cardurile tale: {count}",
-  "@importOwnTransfers": {"placeholders": {"count": {}}}
+  "@importOwnTransfers": {"placeholders": {"count": {}}},
+  "foreignCardsTitle": "Alte carduri (nu se socotesc)",
+  "foreignCardsHint": "Plățile cu aceste carduri, văzute în notificări, nu intră în cheltuieli. Atinge unul dacă e totuși al tău.",
+  "foreignCardAcceptTitle": "Cardul •••• {last4} e al tău?",
+  "@foreignCardAcceptTitle": {"placeholders": {"last4": {}}},
+  "foreignCardAcceptBody": "Intră în lista cardurilor tale, iar plățile lui vor fi socotite din nou.",
+  "foreignCardAccept": "E al meu",
+  "reconcileForeign": "Plăți cu alte carduri scoase: {count}",
+  "@reconcileForeign": {"placeholders": {"count": {}}}
 }

@@ -236,6 +236,57 @@ void main() {
       await db.close();
     });
 
+    test('plățile cu alte carduri (Revolut în Wallet) nu se socotesc', () async {
+      final db = memDb();
+      final svc = ImportService(db);
+      final t0 = DateTime(2026, 12, 1, 12);
+      // Fără carduri proprii cunoscute, totul se socotește (ca înainte).
+      final before = await svc.ingestNotification(
+          packageName: wallet, title: 'Bolt', text: '45,00 L cu Visa •••• 4821', postedAt: t0);
+      expect(before, isNotNull);
+
+      await db.setOwnAccount(cardEnd('1111'), own: true);
+      // Rândul vechi e scos de analiză și ținut minte, ca să poată reveni.
+      final r = await db.reconcile();
+      expect(r.foreignRemoved, 1);
+      expect(await live(db), isEmpty);
+
+      final again = await svc.ingestNotification(
+          packageName: wallet,
+          title: 'Glovo',
+          text: '120,00 L cu Visa •••• 4821',
+          postedAt: t0.add(const Duration(hours: 1)));
+      expect(again, isNull);
+      expect((await db.foreignCards()).keys, ['4821']);
+
+      // Cardul propriu și aplicația maib se socotesc.
+      expect(
+          await svc.ingestNotification(
+              packageName: wallet,
+              title: 'Linella',
+              text: '82,00 L cu Mastercard •••• 1111',
+              postedAt: t0.add(const Duration(hours: 2))),
+          isNotNull);
+      expect(
+          await svc.ingestNotification(
+              packageName: maib,
+              title: 'maib',
+              text: 'Achitare cu succes în sumă de 30 MDL la KAUFLAND cu cardul ***7777.',
+              postedAt: t0.add(const Duration(hours: 3))),
+          isNotNull);
+      expect((await live(db)).length, 2);
+      expect(await db.ownEndpoints(), contains(cardEnd('7777')));
+      expect((await db.reconcile()).foreignRemoved, 0);
+      expect((await live(db)).length, 2);
+
+      // „E al meu”: cardul intră în listă, iar plata scoasă revine.
+      await db.acceptForeignCard('4821');
+      expect(await db.ownEndpoints(), contains(cardEnd('4821')));
+      expect((await live(db)).where((t) => t.amount == -45).length, 1);
+      expect(await db.foreignCards(), isEmpty);
+      await db.close();
+    });
+
     test('același rând de extras de două ori (telefon + PC): rămâne unul', () async {
       final db = memDb();
       Future<void> add(String id) => db.saveTransaction(TransactionsCompanion.insert(

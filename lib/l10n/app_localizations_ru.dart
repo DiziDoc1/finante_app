@@ -1556,7 +1556,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get ownAccountsHint =>
-      'Деньги, переведённые между ними, — это переводы, а не доходы или расходы. Добавляются сами из выписок.';
+      'Деньги, переведённые между ними, — это переводы, а не доходы или расходы. Добавляются сами из выписок. Платежи другими картами (например, Revolut) не учитываются.';
 
   @override
   String get ownAccountsEmpty =>
@@ -1601,5 +1601,29 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String importOwnTransfers(Object count) {
     return 'Переводов между вашими картами: $count';
+  }
+
+  @override
+  String get foreignCardsTitle => 'Другие карты (не учитываются)';
+
+  @override
+  String get foreignCardsHint =>
+      'Платежи этими картами из уведомлений не входят в расходы. Нажмите на карту, если она всё же ваша.';
+
+  @override
+  String foreignCardAcceptTitle(Object last4) {
+    return 'Карта •••• $last4 ваша?';
+  }
+
+  @override
+  String get foreignCardAcceptBody =>
+      'Она попадёт в список ваших карт, а её платежи снова будут учитываться.';
+
+  @override
+  String get foreignCardAccept => 'Моя';
+
+  @override
+  String reconcileForeign(Object count) {
+    return 'Удалено платежей другими картами: $count';
   }
 }

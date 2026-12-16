@@ -51,8 +51,45 @@ class OwnAccountsSection extends ConsumerWidget {
             ]);
           },
         ),
+        StreamBuilder<Map<String, List<String>>>(
+          stream: db.watchForeignCards(),
+          builder: (context, s) {
+            final cards = [...?s.data?.keys]..sort();
+            if (cards.isEmpty) return const SizedBox.shrink();
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const SizedBox(height: 16),
+              Text(tr.foreignCardsTitle, style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 4),
+              Text(tr.foreignCardsHint, style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final c in cards)
+                  ActionChip(
+                    avatar: const Icon(Icons.block),
+                    label: Text(tr.ownCardLabel(c)),
+                    onPressed: () => _acceptForeign(context, db, c),
+                  ),
+              ]),
+            ]);
+          },
+        ),
       ]),
     );
+  }
+
+  Future<void> _acceptForeign(BuildContext context, AppDatabase db, String last4) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr.foreignCardAcceptTitle(last4)),
+        content: Text(tr.foreignCardAcceptBody),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr.foreignCardAccept)),
+        ],
+      ),
+    );
+    if (ok == true) await db.acceptForeignCard(last4);
   }
 
   Future<void> _addCard(BuildContext context, AppDatabase db) async {
@@ -87,6 +124,12 @@ class OwnAccountsSection extends ConsumerWidget {
 Future<void> reconcileAllData(BuildContext context, WidgetRef ref) async {
   final r = await ref.read(dbProvider).reconcile();
   if (!context.mounted) return;
-  showSnack(context,
-      r.isEmpty ? tr.reconcileNothing : tr.reconcileDone(r.duplicates, r.ownTransfers));
+  showSnack(
+      context,
+      r.isEmpty
+          ? tr.reconcileNothing
+          : [
+              tr.reconcileDone(r.duplicates, r.ownTransfers),
+              if (r.foreignRemoved > 0) tr.reconcileForeign(r.foreignRemoved),
+            ].join(' '));
 }

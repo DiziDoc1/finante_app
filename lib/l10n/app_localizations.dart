@@ -2615,7 +2615,7 @@ abstract class AppLocalizations {
   /// No description provided for @ownAccountsHint.
   ///
   /// In ro, this message translates to:
-  /// **'Banii mutați între ele sunt transferuri, nu venituri sau cheltuieli. Se adaugă singure din extrase.'**
+  /// **'Banii mutați între ele sunt transferuri, nu venituri sau cheltuieli. Se adaugă singure din extrase. Plățile cu alte carduri (de ex. Revolut) nu se socotesc.'**
   String get ownAccountsHint;
 
   /// No description provided for @ownAccountsEmpty.
@@ -2683,6 +2683,42 @@ abstract class AppLocalizations {
   /// In ro, this message translates to:
   /// **'Transferuri între cardurile tale: {count}'**
   String importOwnTransfers(Object count);
+
+  /// No description provided for @foreignCardsTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Alte carduri (nu se socotesc)'**
+  String get foreignCardsTitle;
+
+  /// No description provided for @foreignCardsHint.
+  ///
+  /// In ro, this message translates to:
+  /// **'Plățile cu aceste carduri, văzute în notificări, nu intră în cheltuieli. Atinge unul dacă e totuși al tău.'**
+  String get foreignCardsHint;
+
+  /// No description provided for @foreignCardAcceptTitle.
+  ///
+  /// In ro, this message translates to:
+  /// **'Cardul •••• {last4} e al tău?'**
+  String foreignCardAcceptTitle(Object last4);
+
+  /// No description provided for @foreignCardAcceptBody.
+  ///
+  /// In ro, this message translates to:
+  /// **'Intră în lista cardurilor tale, iar plățile lui vor fi socotite din nou.'**
+  String get foreignCardAcceptBody;
+
+  /// No description provided for @foreignCardAccept.
+  ///
+  /// In ro, this message translates to:
+  /// **'E al meu'**
+  String get foreignCardAccept;
+
+  /// No description provided for @reconcileForeign.
+  ///
+  /// In ro, this message translates to:
+  /// **'Plăți cu alte carduri scoase: {count}'**
+  String reconcileForeign(Object count);
 }
 
 class _AppLocalizationsDelegate
